@@ -207,6 +207,7 @@ td small{display:block;color:var(--mute);font-size:13px}
       <label class="full">Referência da base<input id="bRef" maxlength="60" placeholder="Ex.: fechamento de novembro/2026"></label>
       <label class="full">Arquivo CSV da base (o mesmo formato de antes: código; cliente; SKU; 4 volumes; supervisor; gerência; canal; cidade)<input id="bFile" type="file" accept=".csv,.txt,text/csv"><span class="hint">Ou cole as linhas no campo abaixo.</span></label>
       <label class="full">Ou cole aqui (do Excel ou SAC)<span class="hint">Uma linha por cliente e SKU, colunas separadas por tab ou ponto e vírgula, nesta ordem: código; cliente; SKU; volume mês passado; volume mesmo mês ano passado; acumulado do ano até o mês passado; acumulado mesmo período ano passado. Volumes em caixas. A marca sai do nome do SKU. Linhas de título são ignoradas.</span><textarea id="bTxt" rows="6" style="font-size:14px"></textarea></label>
+      <label class="full" style="flex-direction:row;align-items:center;gap:10px;font-weight:500"><input type="checkbox" id="bAdd" style="min-height:0;width:20px;height:20px"> Somar à base atual (use ao enviar a base em várias partes; desmarcado, a base anterior é apagada)</label>
       <div class="full" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="b-ok" type="submit">Atualizar base</button><span class="msg" id="bMsg" role="status"></span></div>
     </form>
   </section>
@@ -485,7 +486,7 @@ $('#fBase').addEventListener('submit',async e=>{
   }
   if(!clis.size){m.className='msg err';m.textContent='Nenhuma linha válida. Confira as colunas: código; cliente; SKU; mês passado; mesmo mês AA; acum. ano; acum. AA; supervisor; gerência; canal; cidade.';return}
   try{
-    m.className='msg';m.textContent='Limpando a base anterior…';await rpc('adm_base_limpar');
+    m.className='msg';if(!$('#bAdd').checked){m.textContent='Limpando a base anterior…';await rpc('adm_base_limpar')}
     const C=[...clis.values()],N=3000,nl=Math.max(Math.ceil(itens.length/N),Math.ceil(C.length/N));
     for(let i=0;i<nl;i++){await rpc('adm_base_lote',{p_itens:itens.slice(i*N,(i+1)*N),p_clientes:C.slice(i*N,(i+1)*N)});m.textContent=`Salvando… ${Math.round((i+1)/nl*100)}%`}
     const info=await rpc('adm_base_fim',{p_ref:$('#bRef').value.trim()});baseMeta={...info,b:info.linhas>0?1:0};
