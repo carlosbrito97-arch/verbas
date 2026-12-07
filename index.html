@@ -70,7 +70,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .srow .num b{display:block;font-size:15px}.srow .num span{color:var(--mute);font-size:13px}
 .legend{display:flex;gap:16px;font-size:13px;color:var(--mute);margin-top:10px;flex-wrap:wrap}
 .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--c)}
-.month{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:0 10px}
+.month{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:0 10px;max-width:260px}
+.help{font-size:13px;color:var(--mute);margin:8px 0 0;line-height:1.45}.tot .help{color:#aab4bc;margin-top:auto}
+.srow{cursor:pointer;border-radius:6px}.srow:hover{background:var(--bg)}.srow.on{background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.mais{min-height:36px;margin-top:8px;font-size:14px}
+.fbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:-8px 0 18px}.fbar[hidden]{display:none}
+.fbar .chip{background:var(--ink);color:var(--bg);border-radius:16px;padding:4px 12px;font-size:13px;font-weight:600}
+.fbar .limpar{min-height:34px;font-size:13px}
 @media(max-width:820px){.ctl{grid-template-columns:minmax(0,1fr)}}
 .ctl.solo{grid-template-columns:minmax(0,1fr)}.ctl.solo .sup{display:none}
 </style>
@@ -82,13 +88,19 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <label class="who">Mês <select class="month" id="mes"></select></label>
     </div>
   </div>
+  <div class="fbar" id="fbar" hidden>
+    <label class="who">Gerência <select class="month" id="fGerF"></select></label>
+    <label class="who">Supervisor <select class="month" id="fSupF"></select></label>
+    <span class="chip" id="fChip" hidden></span><button class="limpar" id="fLimpa" type="button" hidden>Limpar filtro</button>
+  </div>
   <div class="ctl">
     <div class="tot">
       <span class="lbl">Verba aprovada no mês</span>
       <span class="big" id="kApr">—</span>
       <div class="kp"><div>Pendente<b id="kPen">—</b></div><div>Negado<b id="kNeg">—</b></div><div>R$ por caixa<b id="kCx">—</b></div></div>
+      <p class="help">Aprovado = verba liberada no mês, com os ajustes. Pendente = pedidos esperando decisão. R$ por caixa = verba aprovada ÷ caixas previstas.</p>
     </div>
-    <div class="sup"><h2>Verba por supervisor</h2><div id="supList"><p class="who">Carregando…</p></div>
+    <div class="sup"><h2>Verba por supervisor</h2><p class="help" style="margin:-6px 0 8px">Os que mais pediram no mês. Clique num nome para ver só os pedidos dele.</p><div id="supList"><p class="who">Carregando…</p></div>
       <div class="legend"><span style="--c:var(--ok)">Aprovado</span><span style="--c:var(--warn)">Pendente</span></div>
     </div>
   </div>
@@ -145,15 +157,14 @@ td small{display:block;color:var(--mute);font-size:13px}
   <section id="vPainel" hidden class="pn">
     <div class="per" role="group" aria-label="Período"><span class="who">Período:</span><button data-p="mes" aria-pressed="true">Mês selecionado</button><button data-p="ano" aria-pressed="false">Ano inteiro</button><button id="csvP">Copiar painel (CSV)</button><span class="who" id="csvPMsg" role="status"></span></div>
     <div class="kpis" id="pK"></div>
-    <div><h2>Por gerência</h2><div class="scroll" id="pGer"></div></div>
-    <div><h2>Por supervisor</h2><div class="scroll" id="pSup"></div></div>
-    <div><h2>Por marca</h2><div class="scroll" id="pMarca"></div></div>
-    <div><h2>Por tipo de ação</h2><div class="scroll" id="pTipo"></div></div>
-    <div><h2>Por mês</h2><div class="scroll" id="pMes"></div></div>
+    <p class="help" style="margin:0">Aprovado inclui os aprovados com ajuste. % aprovação = aprovados ÷ (aprovados + negados). R$/cx aprovado = verba aprovada ÷ caixas previstas desses pedidos.</p>
+    <div class="per" id="verPor" role="group" aria-label="Ver por"><span class="who">Ver por:</span><button data-v="ger" aria-pressed="true">Gerência</button><button data-v="sup" aria-pressed="false">Supervisor</button><button data-v="marca" aria-pressed="false">Marca</button><button data-v="tipo" aria-pressed="false">Tipo de ação</button><button data-v="mes" aria-pressed="false">Mês</button></div>
+    <div class="scroll" id="pTab"></div>
   </section>
 
   <section id="vLista">
     <div class="tools"><input id="busca" type="search" placeholder="Buscar cliente, código, supervisor, marca…"><button id="csv">Copiar CSV</button><span class="who" id="csvMsg" role="status"></span></div>
+    <p class="help" style="margin:0 0 10px">Como ler o crescimento: <b class="up">verde</b> = o cliente cresce com a ação · <b class="dn">vermelho</b> = cai · “Previsto” = caixas que o cliente vai comprar com a ação.</p>
     <div id="lista"></div>
   </section>
 
@@ -294,7 +305,19 @@ async function carregaMeta(){
 }
 function statusDe(p){return decisoes[p.id]?.status||'pendente'}
 function valorAprov(p){const d=decisoes[p.id];return ehAprov(d?.status)?Number(d.valorAprovado)||0:0}
-function doMes(){return pedidos.filter(p=>p.mes===mesSel)}
+let filtroGer='',filtroSup='',verTodos=false,verPor='ger';
+const gerDe=p=>p.gerencia||cfg.ger[p.supervisor]||'';
+const passa=p=>(!filtroGer||gerDe(p)===filtroGer)&&(!filtroSup||p.supervisor===filtroSup);
+function doMes(){return pedidos.filter(p=>p.mes===mesSel&&passa(p))}
+function renderFiltros(){
+  if(!aprovador){$('#fbar').hidden=true;return}
+  $('#fbar').hidden=false;
+  const gers=[...new Set([...Object.values(cfg.ger),...pedidos.map(gerDe)].filter(Boolean))].sort();
+  $('#fGerF').innerHTML='<option value="">Todas</option>'+gers.map(g=>`<option${g===filtroGer?' selected':''}>${esc(g)}</option>`).join('');
+  const sups=[...new Set([...cfg.supervisores,...pedidos.map(p=>p.supervisor)].filter(Boolean))].filter(s=>!filtroGer||(cfg.ger[s]||'')===filtroGer||pedidos.some(p=>p.supervisor===s&&gerDe(p)===filtroGer)).sort();
+  $('#fSupF').innerHTML='<option value="">Todos</option>'+sups.map(s=>`<option${s===filtroSup?' selected':''}>${esc(s)}</option>`).join('');
+  const on=filtroGer||filtroSup;$('#fLimpa').hidden=!on;$('#fChip').hidden=!on;$('#fChip').textContent=on?'Filtrando: '+(filtroSup||filtroGer):'';
+}
 
 function renderMeses(){
   const set=new Set([today().slice(0,7),mesSel,...pedidos.map(p=>p.mes).filter(Boolean)]);
@@ -303,14 +326,16 @@ function renderMeses(){
 
 function renderTopo(){
   let apr=0,pen=0,neg=0,volApr=0;const por={};
-  if(aprovador)for(const n of cfg.supervisores)por[n]={a:0,p:0,q:0};
+  if(aprovador)for(const n of cfg.supervisores)if((!filtroGer||(cfg.ger[n]||'')===filtroGer)&&(!filtroSup||n===filtroSup))por[n]={a:0,p:0,q:0};
   for(const p of doMes()){const s=statusDe(p),r=por[p.supervisor]||(por[p.supervisor]={a:0,p:0,q:0});r.q++;
     if(ehAprov(s)){const v=valorAprov(p);apr+=v;r.a+=v;volApr+=Number(p.volPrev)||0}else if(s==='pendente'){const v=Number(p.valor)||0;pen+=v;r.p+=v}else neg+=Number(p.valor)||0}
   $('#kApr').textContent=brl(apr);$('#kPen').textContent=brl(pen);$('#kNeg').textContent=brl(neg);
   $('#kCx').textContent=volApr>0?brl(apr/volApr):'—';
   const rows=Object.entries(por).sort((x,y)=>(y[1].a+y[1].p)-(x[1].a+x[1].p)||y[1].q-x[1].q),max=Math.max(1,...rows.map(([,r])=>r.a+r.p));
-  $('#supList').innerHTML=rows.length?rows.map(([n,r])=>`<div class="srow"><span>${esc(n)}</span><div class="bar" title="Aprovado ${esc(brl(r.a))} · Pendente ${esc(brl(r.p))}"><i class="a" style="width:${r.a/max*100}%"></i><i class="p" style="width:${r.p/max*100}%"></i></div><span class="num"><b>${esc(brl(r.a))}</b><span>${r.p?'+ '+esc(brl(r.p))+' pend.':r.q+' pedido'+(r.q===1?'':'s')}</span></span></div>`).join('')
+  const vis=verTodos?rows:rows.slice(0,6);
+  $('#supList').innerHTML=rows.length?vis.map(([n,r])=>`<div class="srow${n===filtroSup?' on':''}" data-sup="${esc(n)}" title="Clique para filtrar"><span>${esc(n)}</span><div class="bar" title="Aprovado ${esc(brl(r.a))} · Pendente ${esc(brl(r.p))}"><i class="a" style="width:${r.a/max*100}%"></i><i class="p" style="width:${r.p/max*100}%"></i></div><span class="num"><b>${esc(brl(r.a))}</b><span>${r.p?'+ '+esc(brl(r.p))+' pend.':r.q+' pedido'+(r.q===1?'':'s')}</span></span></div>`).join('')
     :'<p class="who">Nenhum pedido neste mês.</p>';
+  if(rows.length>6)$('#supList').insertAdjacentHTML('beforeend',`<button class="mais" type="button" id="verTodos">${verTodos?'Mostrar só os 6 maiores':'Ver todos ('+rows.length+')'}</button>`);
 }
 
 function filtrados(){
@@ -417,17 +442,20 @@ function tabela(rows,titulo,ordem){
 }
 function renderPainel(){
   const ano=mesSel.slice(0,4);
-  const ls=perP==='mes'?doMes():pedidos.filter(p=>(p.mes||'').startsWith(ano));ultPainel=ls;
+  const ls=perP==='mes'?doMes():pedidos.filter(p=>(p.mes||'').startsWith(ano)&&passa(p));ultPainel=ls;
   const [t]=agrupa(ls,()=>'t').concat([{n:0,sol:0,apr:0,pen:0,neg:0,nA:0,nN:0,vol:0}]);
   const pend=ls.filter(p=>statusDe(p)==='pendente').length;
   $('#pK').innerHTML=`<div>Solicitado<b>${esc(brl(t.sol))}</b><small>${t.n} pedidos</small></div><div>Aprovado<b style="color:var(--ok)">${esc(brl(t.apr))}</b><small>${t.nA} pedidos · ${ls.filter(p=>statusDe(p)==='ajustado').length} com ajuste</small></div><div>Pendente<b style="color:var(--warn)">${esc(brl(t.pen))}</b><small>${pend} pedidos</small></div><div>Negado<b style="color:var(--red)">${esc(brl(t.neg))}</b><small>${t.nN} pedidos</small></div><div>R$ por caixa aprovada<b>${t.vol?esc(brl(t.apr/t.vol)):'—'}</b><small>${esc(cx(t.vol))} previstas</small></div>`;
-  $('#pGer').innerHTML=tabela(agrupa(ls,p=>p.gerencia||cfg.ger[p.supervisor]||'Sem gerência'),'Gerência');
-  $('#pSup').innerHTML=tabela(agrupa(ls,p=>p.supervisor),'Supervisor');
-  $('#pMarca').innerHTML=tabela(agrupa(ls,p=>p.marca),'Marca');
-  $('#pTipo').innerHTML=tabela(agrupa(ls,p=>p.tipo),'Tipo de ação');
-  $('#pMes').innerHTML=tabela(agrupa(ls,p=>p.mes).sort((a,b)=>a.k<b.k?1:-1).map(r=>({...r,k:/^\d{4}-\d{2}$/.test(r.k)?mesNome(r.k):r.k})),'Mês',()=>0);
+  const V={ger:[p=>gerDe(p)||'Sem gerência','Gerência'],sup:[p=>p.supervisor,'Supervisor'],marca:[p=>p.marca,'Marca'],tipo:[p=>p.tipo,'Tipo de ação']};
+  $('#pTab').innerHTML=verPor==='mes'?tabela(agrupa(ls,p=>p.mes).sort((a,b)=>a.k<b.k?1:-1).map(r=>({...r,k:/^\d{4}-\d{2}$/.test(r.k)?mesNome(r.k):r.k})),'Mês',()=>0):tabela(agrupa(ls,V[verPor][0]),V[verPor][1]);
 }
-document.querySelector('.per').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;perP=b.dataset.p;for(const x of document.querySelectorAll('.per [data-p]'))x.setAttribute('aria-pressed',x.dataset.p===perP);renderPainel()});
+$('#verPor').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;verPor=b.dataset.v;for(const x of document.querySelectorAll('#verPor [data-v]'))x.setAttribute('aria-pressed',x.dataset.v===verPor);renderPainel()});
+function aplicaFiltro(){renderFiltros();render()}
+$('#fGerF').addEventListener('change',e=>{filtroGer=e.target.value;if(filtroSup&&filtroGer&&(cfg.ger[filtroSup]||'')!==filtroGer)filtroSup='';aplicaFiltro()});
+$('#fSupF').addEventListener('change',e=>{filtroSup=e.target.value;aplicaFiltro()});
+$('#fLimpa').addEventListener('click',()=>{filtroGer='';filtroSup='';aplicaFiltro()});
+$('#supList').addEventListener('click',e=>{if(e.target.closest('#verTodos')){verTodos=!verTodos;renderTopo();return}const r=e.target.closest('[data-sup]');if(!r||!aprovador)return;filtroSup=filtroSup===r.dataset.sup?'':r.dataset.sup;aplicaFiltro()});
+document.querySelector('#vPainel .per').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;perP=b.dataset.p;for(const x of document.querySelectorAll('.per [data-p]'))x.setAttribute('aria-pressed',x.dataset.p===perP);renderPainel()});
 $('#csvP').addEventListener('click',async()=>{
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',br=v=>String((Number(v)||0).toFixed(2)).replace('.',',');
   const lin=[['Visão','Item','Pedidos','Solicitado','Aprovado','Pendente','Negado','% aprovação'].map(q).join(';')];
@@ -549,7 +577,7 @@ async function entrar(code){
   $('#tabCfg').hidden=!aprovador;$('#tabPainel').hidden=!aprovador;document.querySelector('.ctl').classList.toggle('solo',!aprovador);
   if(!aprovador){document.querySelector('.tot .lbl').textContent='Minha verba aprovada no mês';document.querySelector('.head p').textContent='Seus pedidos de verba e as respostas da aprovação.'}
   $('#who').textContent=me.nome+(aprovador?' · gestor':'');
-  await carregaPedidos();if(aba==='novo')renderForm();
+  await carregaPedidos();renderFiltros();if(aba==='novo')renderForm();
   clearInterval(tPoll);tPoll=setInterval(()=>{if(!document.hidden)carregaPedidos().catch(()=>{})},60000);
   return true;
 }
