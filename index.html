@@ -10,6 +10,12 @@ window.SUPABASE_URL = "https://bjwbhwjidgyfphbstnrf.supabase.co";
 window.SUPABASE_KEY = "sb_publishable_r-zarhh-dJZdZaW5vXX52A_iefcTTr1";
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0e1114">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Verbas">
 <meta name="description" content="Ferramenta de controle de liberação de verba (versão Supabase) comercial para supervisores de vendas. Cada supervisor envia e vê só os próprios pedidos, com cliente, ação, marca, volume previsto e valor; cada pedido traz a análise de crescimento do cliente por marca ou SKU contra o mês passado, o mesmo mês do ano passado e o acumulado do ano. O gestor aprova, aprova com ajuste ou nega; a verba aparece em valor total, por caixa e por unidade, num painel tipo sala de controle.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -547,6 +553,7 @@ async function entrar(code){
   clearInterval(tPoll);tPoll=setInterval(()=>{if(!document.hidden)carregaPedidos().catch(()=>{})},60000);
   return true;
 }
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&CODE)carregaPedidos().catch(()=>{})});
 $('#fLogin').addEventListener('submit',async e=>{e.preventDefault();$('#lMsg').className='msg';$('#lMsg').textContent='Entrando…';
   if(!(await entrar($('#lCode').value))){$('#lMsg').className='msg err';$('#lMsg').textContent='Código inválido. Confira com o gestor.'}});
