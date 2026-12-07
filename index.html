@@ -59,7 +59,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .who{font-size:14px;color:var(--mute)}
 .ctl{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:20px}
 .tot{background:#0e1114;color:#fff;border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:14px}
-.tot .lbl{font-size:14px;color:#aab4bc}.tot .big{font-size:clamp(40px,6vw,64px)}
+.tot .lbl{font-size:14px;color:#aab4bc}.tot .big{font-size:clamp(30px,4.2vw,60px);white-space:nowrap}
 .kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;font-size:14px;color:#aab4bc}
 .kp b{display:block;color:#fff;font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .sup{background:var(--card);border-radius:14px;padding:20px;border:1px solid var(--line)}
@@ -308,7 +308,7 @@ function renderTopo(){
     if(ehAprov(s)){const v=valorAprov(p);apr+=v;r.a+=v;volApr+=Number(p.volPrev)||0}else if(s==='pendente'){const v=Number(p.valor)||0;pen+=v;r.p+=v}else neg+=Number(p.valor)||0}
   $('#kApr').textContent=brl(apr);$('#kPen').textContent=brl(pen);$('#kNeg').textContent=brl(neg);
   $('#kCx').textContent=volApr>0?brl(apr/volApr):'—';
-  const rows=Object.entries(por),max=Math.max(1,...rows.map(([,r])=>r.a+r.p));
+  const rows=Object.entries(por).sort((x,y)=>(y[1].a+y[1].p)-(x[1].a+x[1].p)||y[1].q-x[1].q),max=Math.max(1,...rows.map(([,r])=>r.a+r.p));
   $('#supList').innerHTML=rows.length?rows.map(([n,r])=>`<div class="srow"><span>${esc(n)}</span><div class="bar" title="Aprovado ${esc(brl(r.a))} · Pendente ${esc(brl(r.p))}"><i class="a" style="width:${r.a/max*100}%"></i><i class="p" style="width:${r.p/max*100}%"></i></div><span class="num"><b>${esc(brl(r.a))}</b><span>${r.p?'+ '+esc(brl(r.p))+' pend.':r.q+' pedido'+(r.q===1?'':'s')}</span></span></div>`).join('')
     :'<p class="who">Nenhum pedido neste mês.</p>';
 }
