@@ -40,7 +40,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 </style>
 <style>
-.ctl[hidden],.mesL[hidden],#eTipoL[hidden],#eTabs [hidden]{display:none!important}
+.volh[hidden],.ctl[hidden],.mesL[hidden],#eTipoL[hidden],#eTabs [hidden]{display:none!important}
 .mods{display:flex;gap:8px;flex-wrap:wrap;margin:-6px 0 16px}
 .mods button{min-height:44px;font-size:15px}
 .mods button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -216,18 +216,13 @@ td small{display:block;color:var(--mute);font-size:13px}
       <label>Cliente / PDV *<input id="fCli" required maxlength="80"></label>
       <label>Marca *<select id="fMarca" required></select></label>
       <label>SKU<select id="fSku"><option value="">Todos os SKUs da marca</option></select><span class="hint">A análise de crescimento usa a marca ou o SKU escolhido.</span></label>
+      <label class="full">Volume previsto no mês com a ação (caixas) *<input id="fPrev" type="number" min="0" step="1" inputmode="numeric" required><span class="hint">O histórico do cliente (mês passado, ano passado e acumulado) vem da base e aparece na análise abaixo.</span></label>
       <label>Verba total (R$) *<input id="fVal" type="number" min="0.01" step="0.01" inputmode="decimal" required><span class="hint">Preencha o total, o valor por caixa ou por unidade: os outros se calculam pelo volume previsto.</span></label>
       <label>Verba por caixa (R$)<input id="fVcx" type="number" min="0" step="0.01" inputmode="decimal"></label>
       <label>Verba por unidade (R$)<input id="fVun" type="number" min="0" step="0.01" inputmode="decimal"><span class="hint" id="fUpc"></span></label>
       <label>Início da ação *<input id="fIni" type="date" required></label>
       <label>Fim da ação<input id="fFim" type="date"></label>
-      <h3>Volume do cliente (caixas)</h3>
-      <label>Volume previsto no mês com a ação *<input id="fPrev" type="number" min="0" step="1" inputmode="numeric" required></label>
-      <label>Volume do mês passado<input id="fMP" type="number" min="0" step="1" inputmode="numeric"></label>
-      <label>Volume do mesmo mês no ano passado<input id="fAA" type="number" min="0" step="1" inputmode="numeric"></label>
-      <span></span>
-      <label>Acumulado do ano até o mês passado<input id="fYtd" type="number" min="0" step="1" inputmode="numeric"></label>
-      <label>Acumulado do mesmo período no ano passado<input id="fYtdAA" type="number" min="0" step="1" inputmode="numeric"></label>
+      <div class="volh" hidden><input id="fMP" type="number"><input id="fAA" type="number"><input id="fYtd" type="number"><input id="fYtdAA" type="number"></div>
       <div class="an" id="fAn" aria-live="polite"></div>
       <div class="full scroll" id="fHist"></div>
       <label class="full">Justificativa *<textarea id="fJus" required maxlength="600" placeholder="Objetivo da ação, concorrência, contrapartida do cliente…"></textarea></label>
