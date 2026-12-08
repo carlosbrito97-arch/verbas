@@ -11,7 +11,7 @@ window.SUPABASE_KEY = "sb_publishable_r-zarhh-dJZdZaW5vXX52A_iefcTTr1";
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0e1114">
+<meta name="theme-color" content="#050d09">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -48,9 +48,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .lbox input{min-height:48px;border:1px solid var(--line);border-radius:10px;padding:0 14px;background:var(--bg);font-size:20px;letter-spacing:3px;text-transform:uppercase;font-weight:600}
 .sair{background:none;border:0;min-height:0;padding:0;color:var(--mute);text-decoration:underline;font-weight:500;font-size:14px}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 </head>
 <body>
-<div class="login" id="login"><form class="lbox" id="fLogin"><h1>Liberação de verbas</h1><p>Digite o seu código de acesso para entrar.</p><input id="lCode" autocomplete="off" maxlength="20" required aria-label="Código de acesso"><button class="b-ok" type="submit">Entrar</button><span class="msg" id="lMsg" role="status"></span></form></div>
+<div class="login" id="login"><form class="lbox" id="fLogin"><div class="marca"><i>✓</i>Cervejas · Desenvolvimento</div><h1>Liberação de verbas</h1><p>Digite o seu código de acesso para entrar.</p><input id="lCode" autocomplete="off" maxlength="20" required aria-label="Código de acesso"><button class="b-ok" type="submit">Entrar</button><span class="msg" id="lMsg" role="status"></span></form></div>
 
 <style>
 .top{background:var(--panel);border-bottom:1px solid var(--line)}
@@ -82,7 +83,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 </style>
 <header class="top band"><div class="wrap">
   <div class="head">
-    <div><h1>Liberação de verbas</h1><p>Pedidos dos supervisores com a análise de volume de cada cliente.</p></div>
+    <div><div class="marca"><i>✓</i>Cervejas · Desenvolvimento</div><h1>Liberação de verbas</h1><p>Pedidos dos supervisores com a análise de volume de cada cliente.</p></div>
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
       <span class="who" id="who">Conectando…</span><button class="sair" id="sair" type="button">Sair</button>
       <label class="who">Mês <select class="month" id="mes"></select></label>
@@ -602,5 +603,54 @@ $('#sair').addEventListener('click',()=>{try{localStorage.removeItem('verbas_cod
 })();
 }
 </script>
+<!-- ===== TEMA FUTURISTA ===== -->
+<style>
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;
+ --bg:#050d09;--panel:rgba(14,32,22,.72);--card:rgba(12,26,19,.82);--ink:#e8f5ec;--mute:#8fb09b;--line:rgba(80,255,150,.16);
+ --ok:#3dff8f;--red:#ff4d5e;--warn:#ffc24a;--neon:#3dff8f;--neon2:#00c2a8}
+body{background:
+  radial-gradient(1200px 600px at 85% -10%,rgba(0,194,120,.22),transparent 60%),
+  radial-gradient(900px 500px at -10% 30%,rgba(0,140,90,.18),transparent 60%),
+  linear-gradient(180deg,#04110a 0%,#050d09 60%,#030806 100%) fixed;color:var(--ink)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.35;
+  background-image:linear-gradient(rgba(61,255,143,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(61,255,143,.06) 1px,transparent 1px);background-size:44px 44px;
+  mask-image:linear-gradient(180deg,#000 0%,transparent 75%)}
+header,main{position:relative;z-index:1}
+h1,h2,.big,.tot .big,.kpis b,.an b,.lbox h1{font-family:"Exo 2","Inter Tight",Inter,sans-serif;letter-spacing:.2px}
+.top{background:transparent;border-bottom:1px solid var(--line)}
+.head h1{background:linear-gradient(90deg,#fff 0%,#bfffd8 40%,var(--neon) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800}
+.head p{color:var(--mute)}
+.tot{background:linear-gradient(145deg,rgba(0,60,32,.9),rgba(3,20,12,.95));border:1px solid rgba(61,255,143,.35);box-shadow:0 0 0 1px rgba(61,255,143,.08),0 20px 60px -20px rgba(61,255,143,.35),inset 0 1px 0 rgba(255,255,255,.06)}
+.tot .big{color:#fff;text-shadow:0 0 24px rgba(61,255,143,.45)}
+.tot .lbl,.kp{color:#9fd8b4}.tot .help{color:#7fae92}
+.sup,.form,.dlg,.lbox,table,.kpis div,.empty,.an div,.dlg .an div{background:var(--card);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.sup{box-shadow:0 20px 50px -30px rgba(0,0,0,.8)}
+.bar{background:rgba(255,255,255,.06)}.bar .a{background:linear-gradient(90deg,#14c46b,var(--neon));box-shadow:0 0 10px rgba(61,255,143,.5)}.bar .p{background:var(--warn)}
+.srow:hover{background:rgba(61,255,143,.06)}.srow.on{background:rgba(61,255,143,.12)}
+button{background:rgba(255,255,255,.04);border-color:var(--line);color:var(--ink);transition:box-shadow .2s,border-color .2s}
+button:hover{border-color:rgba(61,255,143,.5);box-shadow:0 0 14px rgba(61,255,143,.18)}
+.tabs button[aria-selected=true],.per button[aria-pressed=true],#verPor button[aria-pressed=true]{background:linear-gradient(90deg,#10b85f,var(--neon));color:#02130a;border-color:transparent;box-shadow:0 0 18px rgba(61,255,143,.45)}
+.tabs .n{background:var(--warn);color:#1b1200}
+.b-ok{background:linear-gradient(90deg,#10b85f,var(--neon));color:#02130a;border-color:transparent;font-weight:700}
+.b-no{background:linear-gradient(90deg,#d6233a,var(--red));color:#fff;border-color:transparent}
+.b-adj{background:transparent;color:var(--neon);border-color:var(--neon)}
+th{background:rgba(61,255,143,.06);color:#9fd8b4;text-transform:none}
+td{border-color:var(--line)}
+.month,.tools input,.form input,.form select,.form textarea,.dlg input,.dlg textarea,.lbox input{background:rgba(0,0,0,.35)!important;border-color:var(--line)!important;color:var(--ink)}
+option,optgroup{background:#0b1a12;color:var(--ink)}
+.st.pendente{background:rgba(255,194,74,.14);color:var(--warn)}.st.aprovado{background:rgba(61,255,143,.14);color:var(--ok)}
+.st.negado{background:rgba(255,77,94,.14);color:var(--red)}.st.ajustado{background:rgba(61,255,143,.08);color:var(--ok);outline-color:var(--ok)}
+.up{color:var(--ok)}.dn{color:var(--red)}
+.login{background:radial-gradient(800px 400px at 50% 0%,rgba(61,255,143,.18),transparent 70%),#050d09}
+.lbox{box-shadow:0 0 0 1px rgba(61,255,143,.15),0 30px 80px -20px rgba(61,255,143,.3)}
+.lbox h1{background:linear-gradient(90deg,#fff,var(--neon));-webkit-background-clip:text;background-clip:text;color:transparent}
+.fbar .chip{background:var(--neon);color:#02130a}
+.ov{background:rgba(0,0,0,.65)}
+a{color:var(--neon)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline-color:var(--neon)!important}
+.marca{display:flex;align-items:center;gap:10px;font:700 13px "Exo 2",Inter,sans-serif;letter-spacing:3px;text-transform:uppercase;color:var(--neon);margin-bottom:8px}
+.marca i{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#10b85f,var(--neon));box-shadow:0 0 16px rgba(61,255,143,.6);display:grid;place-items:center;color:#02130a;font-style:normal;font-size:15px;letter-spacing:0}
+.logos{display:flex;gap:14px;align-items:center}.logos img{height:34px;width:auto;filter:drop-shadow(0 0 8px rgba(61,255,143,.25))}
+</style>
 </body>
 </html>
