@@ -59,6 +59,24 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .egal button[aria-pressed=true]{outline:2px solid var(--neon,#3dff8f);box-shadow:0 0 16px rgba(61,255,143,.4)}
 .egal button:disabled{opacity:.45}
 #fotoOv img{max-width:min(92vw,900px);max-height:82vh;border-radius:12px;display:block;margin:auto;background:#fff}
+.gfil{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 1.4fr;gap:10px;margin-top:16px}
+.gfil label[hidden]{display:none}
+.gfil label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
+.gfil select,.gfil input{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:inherit;font:inherit;font-size:14px}
+@media(max-width:900px){.gfil{grid-template-columns:1fr 1fr}.gfil .gbus{grid-column:1/-1}}
+#modGiro .kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:820px){#modGiro .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ggrid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:14px}
+@media(max-width:900px){.ggrid{grid-template-columns:1fr}}
+#gMapa{height:540px;border-radius:14px;border:1px solid var(--line);background:#0b1510}
+.gleg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin-top:8px}.gleg i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.gside h2{font-size:18px;margin:0 0 8px}.gside .scroll{max-height:540px;overflow:auto}
+.gsit{white-space:nowrap;display:inline-block;padding:2px 9px;border-radius:10px;font-size:12px;font-weight:700}
+.gsit.baixo{background:rgba(255,77,109,.18);color:#ff6d86}.gsit.atencao{background:rgba(255,200,71,.18);color:#ffc847}.gsit.ok{background:rgba(61,255,143,.16);color:#3dff8f}.gsit.recente{background:rgba(138,160,255,.18);color:#a9b8ff}
+.spk{display:flex;gap:2px;align-items:flex-end;height:26px}.spk i{width:6px;background:var(--neon,#3dff8f);opacity:.75;border-radius:2px 2px 0 0;min-height:1px}.spk i.pre{background:#7c8a83}.spk i.ins{outline:1px solid #fff}
+#gLista tr[data-g]{cursor:pointer}
+.leaflet-popup-content{font:14px/1.4 system-ui,sans-serif}.leaflet-popup-content b{font-size:15px}
+.leaflet-container{font:inherit}
 .einp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.einp input{width:90px;min-height:36px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--bg)}.einp input.m{width:160px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -111,7 +129,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <label class="who mesL" id="mesL">Mês <select class="month" id="mes"></select></label>
     </div>
   </div>
-  <div class="mods" id="mods" role="tablist" aria-label="Módulo"><button type="button" data-m="v" aria-pressed="true">💰 Verbas Cervejas</button><button type="button" data-m="h" aria-pressed="false">🟢 Verba Heineken</button><button type="button" data-m="material" aria-pressed="false">📦 Materiais</button><button type="button" data-m="geladeira" aria-pressed="false">🧊 Geladeiras</button><button type="button" data-m="jogo_mesa" aria-pressed="false">🪑 Jogos de mesa</button></div>
+  <div class="mods" id="mods" role="tablist" aria-label="Módulo"><button type="button" data-m="v" aria-pressed="true">💰 Verbas Cervejas</button><button type="button" data-m="h" aria-pressed="false">🟢 Verba Heineken</button><button type="button" data-m="material" aria-pressed="false">📦 Materiais</button><button type="button" data-m="geladeira" aria-pressed="false">🧊 Geladeiras</button><button type="button" data-m="jogo_mesa" aria-pressed="false">🪑 Jogos de mesa</button><button type="button" data-m="giro" aria-pressed="false">📍 Baixo giro</button></div>
   <div class="fbar" id="fbar" hidden>
     <label class="who">Gerência <select class="month" id="fGerF"></select></label>
     <label class="who">Supervisor <select class="month" id="fSupF"></select></label>
@@ -292,6 +310,43 @@ td small{display:block;color:var(--mute);font-size:13px}
       <div class="scroll" id="eMovs"></div>
     </div>
   </section>
+</div></section>
+<section class="band" id="modGiro" hidden><div class="wrap">
+  <div class="kpis" id="gK"></div>
+  <div class="gfil">
+    <label>Gerência<select id="gGer"></select></label>
+    <label>Supervisor<select id="gSup"></select></label>
+    <label>Cidade<select id="gCid"></select></label>
+    <label>Situação<select id="gSit"><option value="">Todas</option><option value="baixo">Baixo giro</option><option value="atencao">Atenção</option><option value="ok">Giro bom</option><option value="recente">Recente (sem mês fechado)</option></select></label>
+    <label class="gbus">Buscar<input id="gBus" type="search" placeholder="Cliente, código, modelo…"></label>
+  </div>
+  <p class="help" id="gRegraTxt" style="margin:10px 0"></p>
+  <div class="ggrid">
+    <div class="gmapbox"><div id="gMapa" role="region" aria-label="Mapa de Goiás e Tocantins com as geladeiras"></div>
+      <div class="gleg"><span><i style="background:#3dff8f"></i>Giro bom</span><span><i style="background:#ffc847"></i>Atenção</span><span><i style="background:#ff4d6d"></i>Baixo giro</span><span><i style="background:#8aa0ff"></i>Recente</span><span id="gSemGeo"></span></div></div>
+    <div class="gside"><h2>Por supervisor</h2><div class="scroll" id="gRank"></div></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:end;gap:10px;flex-wrap:wrap;margin:22px 0 8px"><h2 style="font-size:20px;margin:0">Geladeiras</h2><span><button type="button" class="b-sm" id="gCsv">Copiar lista para o Excel</button> <span class="msg" id="gCsvMsg"></span></span></div>
+  <div id="gLista"></div>
+  <details id="gAdm" hidden style="margin-top:24px"><summary style="cursor:pointer;font-weight:700;font-size:16px">⚙️ Importar dados e regra de baixo giro</summary>
+    <div class="form" style="margin-top:12px">
+      <p class="full help" id="gResumo" style="margin:0"></p>
+      <h3 class="full" style="margin:0">Regra de baixo giro</h3>
+      <label>Baixo giro abaixo de (cx/mês)<input id="rMeta" type="number" min="0" step="0.5"></label>
+      <label>Atenção abaixo de (cx/mês)<input id="rAten" type="number" min="0" step="0.5"></label>
+      <label>Média dos últimos (meses fechados)<input id="rMeses" type="number" min="1" max="12" step="1"></label>
+      <div style="display:flex;align-items:end"><button class="b-ok" type="button" id="rSalva">Salvar regra</button></div>
+      <span class="msg full" id="rMsg"></span>
+      <h3 class="full" style="margin:8px 0 0">Base de geladeiras instaladas</h3>
+      <label class="full">Arquivo CSV<span class="hint">Colunas: código do cliente; data da instalação; modelo; patrimônio. Modelo e patrimônio podem ficar vazios.</span><input id="iGel" type="file" accept=".csv,.txt,text/csv"></label>
+      <label class="full" style="flex-direction:row;align-items:center;gap:10px;font-weight:500"><input type="checkbox" id="iGelLimpa" style="min-height:0;width:20px;height:20px"> Apagar a base de geladeiras atual antes de importar</label>
+      <h3 class="full" style="margin:8px 0 0">Localização dos clientes</h3>
+      <label class="full">Arquivo CSV<span class="hint">Colunas: código; latitude; longitude; nome; cidade; supervisor; gerência; canal; endereço. Pode enviar em partes.</span><input id="iGeo" type="file" accept=".csv,.txt,text/csv"></label>
+      <h3 class="full" style="margin:8px 0 0">Volume mensal por cliente (caixas)</h3>
+      <label class="full">Arquivo CSV<span class="hint">Primeira linha: código; 202501; 202502; … (um mês por coluna). Meses novos são somados aos que já existem.</span><input id="iVol" type="file" accept=".csv,.txt,text/csv"></label>
+      <div class="full" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="b-ok" type="button" id="iEnvia">Importar arquivos escolhidos</button><span class="msg" id="iMsg" role="status"></span></div>
+    </div>
+  </details>
 </div></section>
 <div class="ov" id="fotoOv" hidden><div><img id="fotoBig" alt=""><p id="fotoCap" style="text-align:center;margin-top:10px"></p></div></div>
 <input type="file" id="fotoIn" accept="image/*" hidden>
@@ -667,14 +722,15 @@ function reservado(id){return ePeds.filter(p=>p.status==='pendente'&&p.itemId===
 async function estCarrega(){if(!sb||!CODE)return;const [ps]=await Promise.all([rpc('est_pedidos'),Object.keys(fotos).length?null:carregaFotos()]);ePedsAll=ps||[];eFiltraTipo();renderEst();if(eAba==='novo')eRenderItens()}
 function setModulo(m){
   modulo=m;for(const b of document.querySelectorAll('#mods button'))b.setAttribute('aria-pressed',b.dataset.m===m);
-  const v=m==='v'||m==='h';
+  const g=m==='giro';const v=m==='v'||m==='h';
   if(v){const nf=m==='h'?'heineken':'bandeirantes';if(nf!==fonte){fonte=nf;pedidos=pedAll.filter(p=>(p.fonte||'bandeirantes')===fonte);filtroGer='';filtroSup='';renderFiltros();if(aba==='novo')renderForm();render()}}
-  if(!v){eTipoFix=m;eFiltraTipo();$('#eTipo').value=m;eRenderItens();const eq=m!=='material';document.querySelector('#eTabs [data-e=instalar]').hidden=!eq;$('#eHelp').textContent='Ao aprovar, a quantidade sai do estoque na hora. Se reabrir a decisão, ela volta.'+(eq?' Pedidos aprovados ficam em “A instalar” até alguém marcar a instalação.':'');if(!eq&&eAba==='instalar')eAba='pendente';$('#eK').dataset.eq=eq?'1':''}
-  const NOMES={material:['Materiais de propaganda','Peça materiais de propaganda para os seus clientes.','Pedidos de materiais de propaganda: aprovação e saldo.'],geladeira:['Geladeiras','Peça a instalação de geladeiras para os seus clientes.','Pedidos de geladeira: aprovação, saldo e instalação.'],jogo_mesa:['Jogos de mesa','Peça a instalação de jogos de mesa para os seus clientes.','Pedidos de jogos de mesa: aprovação, saldo e instalação.']};
-  document.querySelector('.ctl').hidden=!v;$('#mesL').hidden=!v;$('#modVerba').hidden=!v;$('#modEst').hidden=v;$('#fbar').hidden=!v||!aprovador;
+  if(!v&&!g){eTipoFix=m;eFiltraTipo();$('#eTipo').value=m;eRenderItens();const eq=m!=='material';document.querySelector('#eTabs [data-e=instalar]').hidden=!eq;$('#eHelp').textContent='Ao aprovar, a quantidade sai do estoque na hora. Se reabrir a decisão, ela volta.'+(eq?' Pedidos aprovados ficam em “A instalar” até alguém marcar a instalação.':'');if(!eq&&eAba==='instalar')eAba='pendente';$('#eK').dataset.eq=eq?'1':''}
+  const NOMES={material:['Materiais de propaganda','Peça materiais de propaganda para os seus clientes.','Pedidos de materiais de propaganda: aprovação e saldo.'],geladeira:['Geladeiras','Peça a instalação de geladeiras para os seus clientes.','Pedidos de geladeira: aprovação, saldo e instalação.'],giro:['Geladeiras instaladas · Baixo giro','Desempenho das geladeiras dos seus clientes.','Desempenho e mapa das geladeiras instaladas em Goiás e Tocantins.'],jogo_mesa:['Jogos de mesa','Peça a instalação de jogos de mesa para os seus clientes.','Pedidos de jogos de mesa: aprovação, saldo e instalação.']};
+  document.querySelector('.ctl').hidden=!v;$('#mesL').hidden=!v;$('#modVerba').hidden=!v;$('#modEst').hidden=v||g;$('#modGiro').hidden=!g;$('#fbar').hidden=!v||!aprovador;
   $('#hTit').textContent=v?(m==='h'?'Verba Heineken':'Verbas Cervejas'):NOMES[m][0];
   $('#hSub').textContent=v?(m==='h'?(podeAprov()?'Pedidos de Verba Heineken. Só você e o Cleubert aprovam.':aprovador?'Pedidos de Verba Heineken (aprovação de Carlos e Cleubert).':'Peça Verba Heineken para os seus clientes. Quem aprova é o Carlos ou o Cleubert.'):(aprovador?'Pedidos dos supervisores com a análise de volume de cada cliente.':'Seus pedidos de verba e as respostas da aprovação.')):(aprovador?NOMES[m][2]:NOMES[m][1]);
-  if(!v){estCarrega().catch(()=>{});setEAba(eAba)}
+  if(!v&&!g){estCarrega().catch(()=>{});setEAba(eAba)}
+  if(g)giroAbrir();
 }
 $('#mods').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)setModulo(b.dataset.m)});
 function eFiltrados(){
@@ -803,6 +859,121 @@ $('#feItens').addEventListener('submit',async e=>{
   catch(err){m.className='msg err';m.textContent=err.message||'Não foi possível salvar.'}
 });
 
+/* ================= BAIXO GIRO ================= */
+let gDados=null,gMap=null,gLayer=null,gMarc={},gCarregando=null;
+const GCOR={ok:'#3dff8f',atencao:'#ffc847',baixo:'#ff4d6d',recente:'#8aa0ff'};
+const GROT={ok:'Giro bom',atencao:'Atenção',baixo:'Baixo giro',recente:'Recente'};
+const mesTxt=k=>{const m=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];return m[+String(k).slice(4,6)-1]+'/'+String(k).slice(2,4)};
+const addMes=(k,n)=>{let y=+String(k).slice(0,4),m=+String(k).slice(4,6)+n;while(m>12){m-=12;y++}while(m<1){m+=12;y--}return y*100+m};
+function carregaLeaflet(){
+  if(window.L)return Promise.resolve();
+  return new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(c);
+    const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';s.onload=ok;s.onerror=()=>no(new Error('Não foi possível carregar o mapa.'));document.head.appendChild(s)});
+}
+function calcula(d){
+  const r=d.regra||{meta:10,atencao:15,meses:3},hoje=+d.hoje;
+  const todos=new Set();for(const it of d.itens)for(const k of Object.keys(it.vol||{}))todos.add(+k);
+  const ult=[...todos].filter(k=>k<hoje).sort((a,b)=>b-a)[0]||addMes(hoje,-1);
+  for(const it of d.itens){
+    const ins=it.instalada?+it.instalada.slice(0,7).replace('-',''):null;
+    const v=k=>Number((it.vol||{})[k])||0;
+    const meses=[];for(let k=ult,i=0;i<(+r.meses||3);i++,k=addMes(k,-1)){if(ins&&k<=ins)break;meses.push(k)}
+    it.media=meses.length?meses.reduce((s,k)=>s+v(k),0)/meses.length:null;
+    const pre=[];if(ins)for(let k=addMes(ins,-1),i=0;i<3;i++,k=addMes(k,-1))pre.push(v(k));
+    it.antes=pre.length?pre.reduce((a,b)=>a+b,0)/pre.length:null;
+    it.sit=it.media==null?'recente':it.media<(+r.meta)?'baixo':it.media<(+r.atencao)?'atencao':'ok';
+    it.serie=[];for(let k=addMes(ult,-11);k<=ult;k=addMes(k,1))it.serie.push([k,v(k),ins&&k<ins?'pre':ins&&k===ins?'ins':'']);
+    it.id=it.codigo+'|'+(it.patrimonio||it.modelo||'')+'|'+(it.instalada||'');
+  }
+  d.ult=ult;d.r=r;
+}
+async function giroCarrega(){gDados=await rpc('gel_dados');calcula(gDados);giroFiltros();giroRender()}
+async function giroAbrir(){
+  $('#gAdm').hidden=!(me&&me.master);
+  if(!gCarregando)gCarregando=giroCarrega().catch(e=>{$('#gLista').innerHTML=`<div class="msg err">${esc(e.message||'Erro ao carregar')}</div>`;gCarregando=null});
+  try{await carregaLeaflet();giroMapa();giroRender()}catch(e){$('#gMapa').innerHTML=`<div class="empty">${esc(e.message)}</div>`}
+  if(me&&me.master)giroResumo();
+}
+function giroMapa(){
+  if(gMap){setTimeout(()=>gMap.invalidateSize(),50);return}
+  gMap=L.map('gMapa',{preferCanvas:true,zoomSnap:.25,zoomControl:true,attributionControl:true}).setView([-12.5,-49],6);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap · © CARTO'}).addTo(gMap);
+  fetch('go_to.json').then(r=>r.json()).then(gj=>{const l=L.geoJSON(gj,{style:f=>({color:'#3dff8f',weight:2,opacity:.9,fillColor:'#3dff8f',fillOpacity:f.properties.uf==='DF'?.02:.05}),interactive:false}).addTo(gMap);gMap.fitBounds(l.getBounds(),{padding:[10,10]});
+    for(const f of gj.features){if(f.properties.uf==='DF')continue;const c=L.geoJSON(f).getBounds().getCenter();L.marker(c,{interactive:false,icon:L.divIcon({className:'',html:`<span style="color:#3dff8f;font-weight:800;font-size:18px;opacity:.35;letter-spacing:4px">${f.properties.uf==='GO'?'GOIÁS':'TOCANTINS'}</span>`,iconSize:[160,24],iconAnchor:[80,12]})}).addTo(gMap)}}).catch(()=>{});
+  gLayer=L.layerGroup().addTo(gMap);setTimeout(()=>gMap.invalidateSize(),50);
+}
+const gf={ger:'',sup:'',cid:'',sit:'',q:''};
+function gLista(){if(!gDados)return[];const q=gf.q.trim().toLowerCase();return gDados.itens.filter(i=>(!gf.ger||i.gerencia===gf.ger)&&(!gf.sup||i.supervisor===gf.sup)&&(!gf.cid||i.cidade===gf.cid)&&(!gf.sit||i.sit===gf.sit)&&(!q||[i.cliente,i.codigo,i.modelo,i.patrimonio].join(' ').toLowerCase().includes(q)))}
+function giroFiltros(){
+  if(!gDados)return;const base=gDados.itens;
+  const op=(arr,cur,tod)=>`<option value="">${tod}</option>`+[...new Set(arr.filter(Boolean))].sort().map(x=>`<option${x===cur?' selected':''}>${esc(x)}</option>`).join('');
+  $('#gGer').innerHTML=op(base.map(i=>i.gerencia),gf.ger,'Todas');
+  $('#gSup').innerHTML=op(base.filter(i=>!gf.ger||i.gerencia===gf.ger).map(i=>i.supervisor),gf.sup,'Todos');
+  $('#gCid').innerHTML=op(base.filter(i=>(!gf.ger||i.gerencia===gf.ger)&&(!gf.sup||i.supervisor===gf.sup)).map(i=>i.cidade),gf.cid,'Todas');
+  const sg=document.querySelector('#gGer').closest('label');sg.hidden=!aprovador;document.querySelector('#gSup').closest('label').hidden=!aprovador;
+}
+for(const [id,k] of [['#gGer','ger'],['#gSup','sup'],['#gCid','cid'],['#gSit','sit']])$(id).addEventListener('change',e=>{gf[k]=e.target.value;if(k==='ger'){gf.sup='';gf.cid=''}if(k==='sup')gf.cid='';giroFiltros();giroRender(true)});
+$('#gBus').addEventListener('input',e=>{gf.q=e.target.value;giroRender()});
+const f1=n=>n==null?'—':(Math.round(n*10)/10).toLocaleString('pt-BR');
+function giroRender(fit){
+  if(!gDados){$('#gK').innerHTML='';$('#gLista').innerHTML='<div class="empty">Carregando…</div>';return}
+  const ls=gLista(),r=gDados.r,cont=s=>ls.filter(i=>i.sit===s).length,med=ls.filter(i=>i.media!=null);
+  const semGeo=ls.filter(i=>i.lat==null).length;
+  $('#gRegraTxt').textContent=`Regra: baixo giro = média abaixo de ${f1(+r.meta)} cx/mês; atenção = abaixo de ${f1(+r.atencao)} cx/mês. Média dos últimos ${r.meses} meses fechados após a instalação (até ${mesTxt(gDados.ult)}). Volume de todas as marcas de cerveja do cliente.`;
+  const pct=n=>ls.length?Math.round(n/ls.length*100)+'%':'—';
+  $('#gK').innerHTML=`<div>Geladeiras instaladas<b>${ls.length.toLocaleString('pt-BR')}</b><small>${gDados.itens.length!==ls.length?'no filtro · '+gDados.itens.length+' no total':'no total'}</small></div><div>Baixo giro<b style="color:#ff6d86">${cont('baixo')}</b><small>${pct(cont('baixo'))} das geladeiras</small></div><div>Atenção<b style="color:#ffc847">${cont('atencao')}</b><small>${pct(cont('atencao'))} das geladeiras</small></div><div>Giro bom<b style="color:var(--ok)">${cont('ok')}</b><small>${pct(cont('ok'))} · ${cont('recente')} recentes</small></div><div>Giro médio<b>${med.length?f1(med.reduce((s,i)=>s+i.media,0)/med.length):'—'}</b><small>cx/mês por geladeira</small></div>`;
+  $('#gSemGeo').textContent=semGeo?`${semGeo} sem localização (não aparecem no mapa)`:'';
+  // ranking
+  const por={};for(const i of ls){const k=i.supervisor||'Sem supervisor',o=por[k]||(por[k]={n:0,b:0,a:0,s:0,m:0});o.n++;if(i.sit==='baixo')o.b++;if(i.sit==='atencao')o.a++;if(i.media!=null){o.s+=i.media;o.m++}}
+  const rk=Object.entries(por).sort((a,b)=>b[1].b/b[1].n-a[1].b/a[1].n||b[1].n-a[1].n);
+  $('#gRank').innerHTML=rk.length?`<table><thead><tr><th>Supervisor</th><th class="num">Gel.</th><th class="num">Baixo</th><th class="num">%</th><th class="num">cx/mês</th></tr></thead><tbody>${rk.map(([k,o])=>`<tr data-rs="${esc(k)}" style="cursor:${aprovador?'pointer':'default'}"><td>${esc(k)}</td><td class="num">${o.n}</td><td class="num" style="color:#ff6d86">${o.b}</td><td class="num">${Math.round(o.b/o.n*100)}%</td><td class="num">${o.m?f1(o.s/o.m):'—'}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Sem dados.</div>';
+  // mapa
+  if(gMap&&gLayer){gLayer.clearLayers();gMarc={};const pts=[];
+    for(const i of ls){if(i.lat==null)continue;const mk=L.circleMarker([i.lat,i.lon],{radius:i.sit==='baixo'?7:6,color:'#03140a',weight:1,fillColor:GCOR[i.sit],fillOpacity:.95});
+      mk.bindPopup(`<b>${esc(i.cliente||i.codigo)}</b><br>${esc(i.codigo)} · ${esc(i.cidade||'')}<br>${esc(i.supervisor||'')}<br>${esc(i.modelo||'Geladeira')}${i.patrimonio?' · pat. '+esc(i.patrimonio):''}<br>Instalada: ${esc(fmtD(i.instalada)||'—')}<br>Média: <b style="color:${GCOR[i.sit]}">${f1(i.media)} cx/mês</b> · antes: ${f1(i.antes)}<br><span style="color:${GCOR[i.sit]};font-weight:700">${GROT[i.sit]}</span>`);
+      mk.addTo(gLayer);gMarc[i.id]=mk;pts.push([i.lat,i.lon])}
+    if(fit&&pts.length)gMap.fitBounds(pts,{padding:[30,30],maxZoom:13});
+  }
+  // lista
+  const ord={baixo:0,atencao:1,recente:2,ok:3};const vis=[...ls].sort((a,b)=>ord[a.sit]-ord[b.sit]||(a.media??1e9)-(b.media??1e9));
+  const mx=Math.max(1,...vis.flatMap(i=>i.serie.map(s=>s[1])));
+  $('#gLista').innerHTML=vis.length?`<div class="scroll"><table class="stack"><thead><tr><th>Cliente</th><th>Geladeira</th><th>Supervisor</th><th>Últimos 12 meses (cx)</th><th class="num">Antes</th><th class="num">Média atual</th><th>Situação</th></tr></thead><tbody>${vis.slice(0,600).map(i=>{const m=Math.max(1,...i.serie.map(s=>s[1]));return `<tr data-g="${esc(i.id)}"><td>${esc(i.cliente||'—')}<small>${esc(i.codigo)} · ${esc(i.cidade||'')}</small></td><td>${esc(i.modelo||'Geladeira')}<small>${i.patrimonio?'Pat. '+esc(i.patrimonio)+' · ':''}instalada ${esc(fmtD(i.instalada)||'—')}${i.origem==='pedido'?' · via pedido':''}</small></td><td>${esc(i.supervisor||'')}</td><td><div class="spk" title="${esc(i.serie.map(s=>mesTxt(s[0])+': '+s[1]).join(' · '))}">${i.serie.map(s=>`<i class="${s[2]}" style="height:${Math.max(4,s[1]/m*100)}%"></i>`).join('')}</div></td><td class="num">${f1(i.antes)}</td><td class="num" style="font-weight:700;color:${GCOR[i.sit]}">${f1(i.media)}</td><td><span class="gsit ${i.sit}">${GROT[i.sit]}</span>${i.lat==null?'<small>sem localização</small>':''}</td></tr>`}).join('')}</tbody></table></div>${vis.length>600?`<p class="help">Mostrando 600 de ${vis.length}. Use os filtros para ver as demais.</p>`:''}`
+    :`<div class="empty">${gDados.itens.length?'Nenhuma geladeira neste filtro.':'Nenhuma geladeira cadastrada ainda. '+(me&&me.master?'Importe a base em “Importar dados” logo abaixo.':'O gestor ainda vai importar a base de geladeiras.')}</div>`;
+}
+$('#gLista').addEventListener('click',e=>{const tr=e.target.closest('[data-g]');if(!tr||!gMap)return;const mk=gMarc[tr.dataset.g];if(!mk)return;document.querySelector('#gMapa').scrollIntoView({behavior:'smooth',block:'center'});gMap.flyTo(mk.getLatLng(),15,{duration:.8});setTimeout(()=>mk.openPopup(),850)});
+$('#gRank').addEventListener('click',e=>{const tr=e.target.closest('[data-rs]');if(!tr||!aprovador)return;gf.sup=gf.sup===tr.dataset.rs?'':tr.dataset.rs;gf.cid='';giroFiltros();giroRender(true)});
+$('#gCsv').addEventListener('click',async()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',n=v=>v==null?'':String(Math.round(v*10)/10).replace('.',',');
+  const ls=gLista(),ms=gDados?gDados.itens[0]?.serie.map(s=>mesTxt(s[0])):[];
+  const lin=[['Código','Cliente','Cidade','Gerência','Supervisor','Modelo','Patrimônio','Instalada em','Média antes','Média atual','Situação','Latitude','Longitude',...(ms||[])].map(q).join(';')];
+  for(const i of ls)lin.push([i.codigo,i.cliente,i.cidade,i.gerencia,i.supervisor,i.modelo,i.patrimonio,i.instalada,n(i.antes),n(i.media),GROT[i.sit],i.lat,i.lon,...i.serie.map(s=>n(s[1]))].map(q).join(';'));
+  try{await navigator.clipboard.writeText(lin.join('\n'));$('#gCsvMsg').textContent='Copiado — cole no Excel.'}catch(e){$('#gCsvMsg').textContent='Não foi possível copiar.'}});
+async function giroResumo(){try{const r=await rpc('adm_gel_resumo');$('#gResumo').textContent=`Na base hoje: ${r.geladeiras} geladeiras · ${r.geo} clientes com localização · ${r.volume} clientes com volume mensal${r.ultimoMes?' (até '+mesTxt(r.ultimoMes)+')':''}.`;
+  const rg=(gDados&&gDados.r)||{};$('#rMeta').value=rg.meta??10;$('#rAten').value=rg.atencao??15;$('#rMeses').value=rg.meses??3}catch(e){}}
+$('#rSalva').addEventListener('click',async()=>{const m=$('#rMsg');const r={meta:+$('#rMeta').value,atencao:+$('#rAten').value,meses:Math.max(1,Math.min(12,Math.round(+$('#rMeses').value||3)))};
+  if(!(r.atencao>=r.meta)){m.className='msg err full';m.textContent='O limite de atenção precisa ser maior ou igual ao de baixo giro.';return}
+  try{await rpc('adm_giro_regra',{p_regra:r});m.className='msg ok full';m.textContent='Regra salva.';gCarregando=null;await giroCarrega()}catch(e){m.className='msg err full';m.textContent=e.message||'Erro'}});
+function linhasCSV(t){return t.replace(/^﻿/,'').split(/\r?\n/).filter(l=>l.trim()).map(l=>{const sep=l.includes(';')?';':l.includes('\t')?'\t':',';const out=[];let cur='',q=false;for(const ch of l){if(ch==='"'){q=!q;continue}if(ch===sep&&!q){out.push(cur.trim());cur='';continue}cur+=ch}out.push(cur.trim());return out})}
+function dataISO(s){s=String(s||'').trim();if(!s)return '';let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[0];m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);if(m){const y=m[3].length===2?'20'+m[3]:m[3];return `${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`}if(/^\d{5}$/.test(s)){const d=new Date(Date.UTC(1899,11,30)+(+s)*864e5);return d.toISOString().slice(0,10)}return ''}
+async function emLotes(fn,linhas,extra,msg,rot){let feito=0;for(let i=0;i<linhas.length;i+=1500){await rpc(fn,{p_lista:linhas.slice(i,i+1500),...(typeof extra==='function'?extra(i):extra)});feito=Math.min(linhas.length,i+1500);msg.textContent=`${rot}: ${feito.toLocaleString('pt-BR')} de ${linhas.length.toLocaleString('pt-BR')}…`}return feito}
+$('#iEnvia').addEventListener('click',async()=>{
+  const m=$('#iMsg');m.className='msg';const res=[];
+  try{
+    const fg=$('#iGel').files[0];if(fg){const ls=linhasCSV(await fg.text()).filter(c=>/\d/.test(c[0]||'')&&!/^c[oó]d/i.test(c[0]));const bad=ls.filter(c=>c[1]&&!dataISO(c[1])).length;
+      const lin=ls.map(c=>[String(c[0]).replace(/\.0$/,''),dataISO(c[1]),c[2]||'',c[3]||'']);const limpa=$('#iGelLimpa').checked;
+      const n=await emLotes('adm_gel_lote',lin,i=>({p_limpar:limpa&&i===0}),m,'Geladeiras');res.push(`${n} geladeiras${bad?` (${bad} com data inválida, ficaram sem data)`:''}`)}
+    const fo=$('#iGeo').files[0];if(fo){const ls=linhasCSV(await fo.text()).filter(c=>/\d/.test(c[0]||'')&&!/^c[oó]d/i.test(c[0]));
+      const lin=ls.map(c=>[c[0],parseFloat(String(c[1]).replace(',','.')),parseFloat(String(c[2]).replace(',','.')),c[3]||'',c[4]||'',c[5]||'',c[6]||'',c[7]||'',c[8]||'']).filter(c=>isFinite(c[1])&&isFinite(c[2]));
+      const n=await emLotes('adm_geo_lote',lin,{},m,'Localização');res.push(`${n} localizações`)}
+    const fv=$('#iVol').files[0];if(fv){const ls=linhasCSV(await fv.text());const hd=ls[0];const ms=hd.slice(1).map(x=>String(x).replace(/\D/g,''));
+      if(!ms.every(x=>/^\d{6}$/.test(x)))throw new Error('No arquivo de volume, a primeira linha precisa ter os meses no formato 202501, 202502…');
+      const lin=ls.slice(1).filter(c=>/\d/.test(c[0]||'')).map(c=>{const o={};ms.forEach((k,j)=>{const v=parseFloat(String(c[j+1]||'').replace(',','.'));if(isFinite(v)&&v)o[k]=v});return [c[0],o]});
+      const n=await emLotes('adm_vol_lote',lin,{},m,'Volume');res.push(`${n} clientes com volume`)}
+    if(!res.length){m.className='msg err';m.textContent='Escolha pelo menos um arquivo.';return}
+    m.className='msg ok';m.textContent='Importado: '+res.join(' · ')+'.';for(const k of ['#iGel','#iGeo','#iVol'])$(k).value='';
+    gCarregando=null;await giroCarrega();giroResumo();
+  }catch(e){m.className='msg err';m.textContent='Erro: '+(e.message||e)}
+});
+
 render();
 let tPoll=null;
 async function entrar(code){
@@ -811,7 +982,7 @@ async function entrar(code){
   try{localStorage.setItem('verbas_code',CODE)}catch(e){}
   $('#login').hidden=true;
   $('#tabCfg').hidden=!me.master;$('#tabPainel').hidden=!aprovador;$('#eAdm').hidden=!aprovador;document.querySelector('.ctl').classList.toggle('solo',!aprovador);
-  if(!aprovador){document.querySelector('.tot .lbl').textContent='Minha verba aprovada no mês';document.querySelector('.head p').textContent='Seus pedidos de verba e as respostas da aprovação.'}
+  if(!aprovador){document.querySelector('.tot .lbl').textContent='Minha verba aprovada no mês';$('#hSub').textContent='Seus pedidos de verba e as respostas da aprovação.'}
   $('#who').textContent=me.nome+(/\((gestor|aprovador)/i.test(me.nome)?'':me.master?' · gestor':aprovador?' · aprovador':'');
   await carregaPedidos();renderFiltros();if(aba==='novo')renderForm();estCarrega().catch(()=>{});
   clearInterval(tPoll);tPoll=setInterval(()=>{if(!document.hidden){carregaPedidos().catch(()=>{});estCarrega().catch(()=>{})}},60000);
