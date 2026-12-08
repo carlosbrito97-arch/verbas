@@ -866,8 +866,9 @@ const GROT={ok:'Giro bom',atencao:'Atenção',baixo:'Baixo giro',recente:'Recent
 const mesTxt=k=>{const m=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];return m[+String(k).slice(4,6)-1]+'/'+String(k).slice(2,4)};
 const addMes=(k,n)=>{let y=+String(k).slice(0,4),m=+String(k).slice(4,6)+n;while(m>12){m-=12;y++}while(m<1){m+=12;y--}return y*100+m};
 function carregaLeaflet(){
+  if(!document.querySelector('link[href*="leaflet.css"]')){const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(c)}
   if(window.L)return Promise.resolve();
-  return new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(c);
+  return new Promise((ok,no)=>{
     const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';s.onload=ok;s.onerror=()=>no(new Error('Não foi possível carregar o mapa.'));document.head.appendChild(s)});
 }
 function calcula(d){
@@ -897,7 +898,9 @@ async function giroAbrir(){
 function giroMapa(){
   if(gMap){setTimeout(()=>gMap.invalidateSize(),50);return}
   gMap=L.map('gMapa',{preferCanvas:true,zoomSnap:.25,zoomControl:true,attributionControl:true}).setView([-12.5,-49],6);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap · © CARTO'}).addTo(gMap);
+  gMap.createPane('rotulos');gMap.getPane('rotulos').style.zIndex=350;gMap.getPane('rotulos').style.pointerEvents='none';
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,attribution:'Mapa © Esri, HERE, Garmin, © OpenStreetMap'}).addTo(gMap);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,pane:'rotulos',opacity:.9}).addTo(gMap);
   fetch('go_to.json').then(r=>r.json()).then(gj=>{const l=L.geoJSON(gj,{style:f=>({color:'#3dff8f',weight:2,opacity:.9,fillColor:'#3dff8f',fillOpacity:f.properties.uf==='DF'?.02:.05}),interactive:false}).addTo(gMap);gMap.fitBounds(l.getBounds(),{padding:[10,10]});
     for(const f of gj.features){if(f.properties.uf==='DF')continue;const c=L.geoJSON(f).getBounds().getCenter();L.marker(c,{interactive:false,icon:L.divIcon({className:'',html:`<span style="color:#3dff8f;font-weight:800;font-size:18px;opacity:.35;letter-spacing:4px">${f.properties.uf==='GO'?'GOIÁS':'TOCANTINS'}</span>`,iconSize:[160,24],iconAnchor:[80,12]})}).addTo(gMap)}}).catch(()=>{});
   gLayer=L.layerGroup().addTo(gMap);setTimeout(()=>gMap.invalidateSize(),50);
@@ -932,7 +935,7 @@ function giroRender(fit){
     for(const i of ls){if(i.lat==null)continue;const mk=L.circleMarker([i.lat,i.lon],{radius:i.sit==='baixo'?7:6,color:'#03140a',weight:1,fillColor:GCOR[i.sit],fillOpacity:.95});
       mk.bindPopup(`<b>${esc(i.cliente||i.codigo)}</b><br>${esc(i.codigo)} · ${esc(i.cidade||'')}<br>${esc(i.supervisor||'')}<br>${esc(i.modelo||'Geladeira')}${i.patrimonio?' · pat. '+esc(i.patrimonio):''}<br>Instalada: ${esc(fmtD(i.instalada)||'—')}<br>Média: <b style="color:${GCOR[i.sit]}">${f1(i.media)} cx/mês</b> · antes: ${f1(i.antes)}<br><span style="color:${GCOR[i.sit]};font-weight:700">${GROT[i.sit]}</span>`);
       mk.addTo(gLayer);gMarc[i.id]=mk;pts.push([i.lat,i.lon])}
-    if(fit&&pts.length)gMap.fitBounds(pts,{padding:[30,30],maxZoom:13});
+    if(fit&&pts.length)gMap.fitBounds(pts,{padding:[30,30],maxZoom:14});
   }
   // lista
   const ord={baixo:0,atencao:1,recente:2,ok:3};const vis=[...ls].sort((a,b)=>ord[a.sit]-ord[b.sit]||(a.media??1e9)-(b.media??1e9));
@@ -940,7 +943,7 @@ function giroRender(fit){
   $('#gLista').innerHTML=vis.length?`<div class="scroll"><table class="stack"><thead><tr><th>Cliente</th><th>Geladeira</th><th>Supervisor</th><th>Últimos 12 meses (cx)</th><th class="num">Antes</th><th class="num">Média atual</th><th>Situação</th></tr></thead><tbody>${vis.slice(0,600).map(i=>{const m=Math.max(1,...i.serie.map(s=>s[1]));return `<tr data-g="${esc(i.id)}"><td>${esc(i.cliente||'—')}<small>${esc(i.codigo)} · ${esc(i.cidade||'')}</small></td><td>${esc(i.modelo||'Geladeira')}<small>${i.patrimonio?'Pat. '+esc(i.patrimonio)+' · ':''}instalada ${esc(fmtD(i.instalada)||'—')}${i.origem==='pedido'?' · via pedido':''}</small></td><td>${esc(i.supervisor||'')}</td><td><div class="spk" title="${esc(i.serie.map(s=>mesTxt(s[0])+': '+s[1]).join(' · '))}">${i.serie.map(s=>`<i class="${s[2]}" style="height:${Math.max(4,s[1]/m*100)}%"></i>`).join('')}</div></td><td class="num">${f1(i.antes)}</td><td class="num" style="font-weight:700;color:${GCOR[i.sit]}">${f1(i.media)}</td><td><span class="gsit ${i.sit}">${GROT[i.sit]}</span>${i.lat==null?'<small>sem localização</small>':''}</td></tr>`}).join('')}</tbody></table></div>${vis.length>600?`<p class="help">Mostrando 600 de ${vis.length}. Use os filtros para ver as demais.</p>`:''}`
     :`<div class="empty">${gDados.itens.length?'Nenhuma geladeira neste filtro.':'Nenhuma geladeira cadastrada ainda. '+(me&&me.master?'Importe a base em “Importar dados” logo abaixo.':'O gestor ainda vai importar a base de geladeiras.')}</div>`;
 }
-$('#gLista').addEventListener('click',e=>{const tr=e.target.closest('[data-g]');if(!tr||!gMap)return;const mk=gMarc[tr.dataset.g];if(!mk)return;document.querySelector('#gMapa').scrollIntoView({behavior:'smooth',block:'center'});gMap.flyTo(mk.getLatLng(),15,{duration:.8});setTimeout(()=>mk.openPopup(),850)});
+$('#gLista').addEventListener('click',e=>{const tr=e.target.closest('[data-g]');if(!tr||!gMap)return;const mk=gMarc[tr.dataset.g];if(!mk)return;document.querySelector('#gMapa').scrollIntoView({behavior:'smooth',block:'center'});gMap.flyTo(mk.getLatLng(),14,{duration:.8});setTimeout(()=>mk.openPopup(),850)});
 $('#gRank').addEventListener('click',e=>{const tr=e.target.closest('[data-rs]');if(!tr||!aprovador)return;gf.sup=gf.sup===tr.dataset.rs?'':tr.dataset.rs;gf.cid='';giroFiltros();giroRender(true)});
 $('#gCsv').addEventListener('click',async()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',n=v=>v==null?'':String(Math.round(v*10)/10).replace('.',',');
   const ls=gLista(),ms=gDados?gDados.itens[0]?.serie.map(s=>mesTxt(s[0])):[];
