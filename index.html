@@ -105,13 +105,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 </style>
 <header class="top band"><div class="wrap">
   <div class="head">
-    <div><div class="marca"><i>✓</i>Cervejas · Desenvolvimento</div><h1 id="hTit">Liberação de verbas</h1><p id="hSub">Pedidos dos supervisores com a análise de volume de cada cliente.</p></div>
+    <div><div class="marca"><i>✓</i>Cervejas · Desenvolvimento</div><h1 id="hTit">Verbas Cervejas</h1><p id="hSub">Pedidos dos supervisores com a análise de volume de cada cliente.</p></div>
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
       <span class="who" id="who">Conectando…</span><button class="sair" id="sair" type="button">Sair</button>
       <label class="who mesL" id="mesL">Mês <select class="month" id="mes"></select></label>
     </div>
   </div>
-  <div class="mods" id="mods" role="tablist" aria-label="Módulo"><button type="button" data-m="v" aria-pressed="true">💰 Verbas</button><button type="button" data-m="material" aria-pressed="false">📦 Materiais</button><button type="button" data-m="geladeira" aria-pressed="false">🧊 Geladeiras</button><button type="button" data-m="jogo_mesa" aria-pressed="false">🪑 Jogos de mesa</button></div>
+  <div class="mods" id="mods" role="tablist" aria-label="Módulo"><button type="button" data-m="v" aria-pressed="true">💰 Verbas Cervejas</button><button type="button" data-m="h" aria-pressed="false">🟢 Verba Heineken</button><button type="button" data-m="material" aria-pressed="false">📦 Materiais</button><button type="button" data-m="geladeira" aria-pressed="false">🧊 Geladeiras</button><button type="button" data-m="jogo_mesa" aria-pressed="false">🪑 Jogos de mesa</button></div>
   <div class="fbar" id="fbar" hidden>
     <label class="who">Gerência <select class="month" id="fGerF"></select></label>
     <label class="who">Supervisor <select class="month" id="fSupF"></select></label>
@@ -368,11 +368,14 @@ function cards(a,p){
 
 let sb=null,user=null,aprovador=false,meuId=null,CODE='',me=null;
 let cfg={supervisores:[],ger:{},tipos:[],marcas:[]},pedidos=[],decisoes={},base={},baseMeta={},supLista=[];
+let fonte='bandeirantes',pedAll=[];
+const podeAprov=()=>aprovador&&(fonte!=='heineken'||!!(me&&me.heineken));
 let aba='pendente',mesSel=today().slice(0,7),busca='';
 async function rpc(fn,args){const {data,error}=await sb.rpc(fn,{p_code:CODE,...args});if(error)throw error;return data}
 async function carregaPedidos(){
-  const ls=await rpc('sv_pedidos');pedidos=[];decisoes={};
-  for(const p of ls||[]){pedidos.push(p);if(p.status&&p.status!=='pendente')decisoes[p.id]={status:p.status,valorAprovado:p.valorAprovado,valorSolicitado:p.valor,comentario:p.comentario||'',data:p.decididoEm,decididoPor:p.decididoPor||''}}
+  const ls=await rpc('sv_pedidos');pedAll=ls||[];decisoes={};
+  pedidos=pedAll.filter(p=>(p.fonte||'bandeirantes')===fonte);
+  for(const p of pedAll){if(p.status&&p.status!=='pendente')decisoes[p.id]={status:p.status,valorAprovado:p.valorAprovado,valorSolicitado:p.valor,comentario:p.comentario||'',data:p.decididoEm,decididoPor:p.decididoPor||''}}
   render();
 }
 async function carregaMeta(){
@@ -430,9 +433,9 @@ async function renderLista(){
   if(!ls.length){$('#lista').innerHTML=`<div class="empty">${aba==='pendente'?'Nenhum pedido aguardando aprovação em '+esc(mesNome(mesSel))+'.':'Nenhum pedido nesta visão.'}</div>`;return}
   $('#lista').innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Enviado</th><th>Cliente</th><th>Ação</th><th class="num">Verba</th><th>Crescimento com a ação</th><th>Status</th><th>Decisão</th></tr></thead><tbody>${ls.map(p=>{
     const s=statusDe(p),d=decisoes[p.id],a=analise(p);
-    const dec=s==='pendente'?(aprovador?`<div class="acts"><button class="b-ok b-sm" data-a="aprovar" data-id="${esc(p.id)}">Aprovar</button><button class="b-adj b-sm" data-a="ajustar" data-id="${esc(p.id)}">Ajustar</button><button class="b-no b-sm" data-a="negar" data-id="${esc(p.id)}">Negar</button></div>`:'<small>Aguardando aprovação</small>')
-      :`${ehAprov(s)?vtxt(d.valorAprovado,p):''}${s==='ajustado'?`<small>Solicitado: ${esc(brl(p.valor))}</small>`:''}${d.comentario?`<small>${esc(d.comentario)}</small>`:''}<small>${esc(fmtD(d.data))}${d.decididoPor?' · por '+esc(d.decididoPor):''}${aprovador?` · <a href="#" data-a="reabrir" data-id="${esc(p.id)}">reabrir</a>`:''}</small>`;
-    return `<tr><td>${esc(fmtD(p.data))}<small>${esc(p.supervisor)}</small><small data-u="${esc(p.criadoPor||'')}"></small></td><td>${esc(p.cliente)}<small>${esc(p.codigo||'')}</small></td><td>${esc(p.tipo)}<small>${esc(p.sku||p.marca)} · ${esc(fmtD(p.inicio))}${p.fim?' a '+esc(fmtD(p.fim)):''}</small><small>${esc(p.justificativa)}</small></td><td class="num">${vtxt(p.valor,p)}</td><td><div class="gr"><div><span>Previsto</span><b>${esc(cx(p.volPrev))}</b></div><div><span>vs mês passado</span><b class="${cls(a.vsMP)}">${pct(a.vsMP)}</b></div><div><span>vs ano passado</span><b class="${cls(a.vsAA)}">${pct(a.vsAA)}</b></div><div><span>Acum. ano hoje</span><b class="${cls(a.ytdHoje)}">${pct(a.ytdHoje)}</b></div><div><span>Acum. com ação</span><b class="${cls(a.ytdCom)}">${pct(a.ytdCom)}</b></div></div></td><td><span class="st ${s}">${ROT[s]||s}</span></td><td>${dec}${aprovador?`<small><a href="#" data-a="excluir" data-id="${esc(p.id)}">excluir</a></small>`:''}</td></tr>`}).join('')}</tbody></table></div>`;
+    const dec=s==='pendente'?(podeAprov()?`<div class="acts"><button class="b-ok b-sm" data-a="aprovar" data-id="${esc(p.id)}">Aprovar</button><button class="b-adj b-sm" data-a="ajustar" data-id="${esc(p.id)}">Ajustar</button><button class="b-no b-sm" data-a="negar" data-id="${esc(p.id)}">Negar</button></div>`:(fonte==='heineken'?'<small>Aguardando Carlos ou Cleubert</small>':'<small>Aguardando aprovação</small>'))
+      :`${ehAprov(s)?vtxt(d.valorAprovado,p):''}${s==='ajustado'?`<small>Solicitado: ${esc(brl(p.valor))}</small>`:''}${d.comentario?`<small>${esc(d.comentario)}</small>`:''}<small>${esc(fmtD(d.data))}${d.decididoPor?' · por '+esc(d.decididoPor):''}${podeAprov()?` · <a href="#" data-a="reabrir" data-id="${esc(p.id)}">reabrir</a>`:''}</small>`;
+    return `<tr><td>${esc(fmtD(p.data))}<small>${esc(p.supervisor)}</small><small data-u="${esc(p.criadoPor||'')}"></small></td><td>${esc(p.cliente)}<small>${esc(p.codigo||'')}</small></td><td>${esc(p.tipo)}<small>${esc(p.sku||p.marca)} · ${esc(fmtD(p.inicio))}${p.fim?' a '+esc(fmtD(p.fim)):''}</small><small>${esc(p.justificativa)}</small></td><td class="num">${vtxt(p.valor,p)}</td><td><div class="gr"><div><span>Previsto</span><b>${esc(cx(p.volPrev))}</b></div><div><span>vs mês passado</span><b class="${cls(a.vsMP)}">${pct(a.vsMP)}</b></div><div><span>vs ano passado</span><b class="${cls(a.vsAA)}">${pct(a.vsAA)}</b></div><div><span>Acum. ano hoje</span><b class="${cls(a.ytdHoje)}">${pct(a.ytdHoje)}</b></div><div><span>Acum. com ação</span><b class="${cls(a.ytdCom)}">${pct(a.ytdCom)}</b></div></div></td><td><span class="st ${s}">${ROT[s]||s}</span></td><td>${dec}${podeAprov()?`<small><a href="#" data-a="excluir" data-id="${esc(p.id)}">excluir</a></small>`:''}</td></tr>`}).join('')}</tbody></table></div>`;
   if(user){const ids=[...new Set(ls.map(p=>p.criadoPor).filter(Boolean))];
     try{const ps=await user.profiles(ids);for(const el of document.querySelectorAll('[data-u]')){const id=el.dataset.u;if(id&&ps[id])el.textContent='por '+(ps[id].name||'alguém')}}catch(e){}}
 }
@@ -578,7 +581,7 @@ $('#fNovo').addEventListener('submit',async e=>{
   const ini=$('#fIni').value;
   const p={supervisor:$('#fSup').value,tipo:$('#fTipo').value,cliente:$('#fCli').value.trim(),codigo:$('#fCod').value.trim().toUpperCase(),marca:$('#fMarca').value,sku:$('#fSku').value,gerencia:(cli&&cli.ger&&cli.sup===$('#fSup').value?cli.ger:cfg.ger[$('#fSup').value])||'',canal:cli?.canal||'',cidade:cli?.cidade||'',...h,inicio:ini,fim:$('#fFim').value,justificativa:$('#fJus').value.trim(),mes:ini.slice(0,7),data:today(),criadoEm:Date.now(),criadoPor:meuId||''};
   m.textContent='Enviando…';
-  try{await rpc('sv_criar_pedido',{p});await carregaPedidos();m.className='msg ok';m.textContent='Solicitação enviada para aprovação.';
+  try{p.fonte=fonte;await rpc('sv_criar_pedido',{p});await carregaPedidos();m.className='msg ok';m.textContent='Solicitação enviada para aprovação.';
     for(const k of ['#fCli','#fCod','#fVal','#fVcx','#fVun','#fFim','#fJus','#fPrev','#fMP','#fAA','#fYtd','#fYtdAA'])$(k).value='';cli=null;ultV='t';renderHist();renderMarcas();recalcV()}
   catch(err){m.className='msg err';m.textContent='Não foi possível enviar: '+(err.message||'tente de novo.')}
 });
@@ -669,11 +672,13 @@ function reservado(id){return ePeds.filter(p=>p.status==='pendente'&&p.itemId===
 async function estCarrega(){if(!sb||!CODE)return;const [ps]=await Promise.all([rpc('est_pedidos'),Object.keys(fotos).length?null:carregaFotos()]);ePedsAll=ps||[];eFiltraTipo();renderEst();if(eAba==='novo')eRenderItens()}
 function setModulo(m){
   modulo=m;for(const b of document.querySelectorAll('#mods button'))b.setAttribute('aria-pressed',b.dataset.m===m);
-  const v=m==='v';if(!v){eTipoFix=m;eFiltraTipo();$('#eTipo').value=m;eRenderItens();const eq=m!=='material';document.querySelector('#eTabs [data-e=instalar]').hidden=!eq;$('#eHelp').textContent='Ao aprovar, a quantidade sai do estoque na hora. Se reabrir a decisão, ela volta.'+(eq?' Pedidos aprovados ficam em “A instalar” até alguém marcar a instalação.':'');if(!eq&&eAba==='instalar')eAba='pendente';$('#eK').dataset.eq=eq?'1':''}
+  const v=m==='v'||m==='h';
+  if(v){const nf=m==='h'?'heineken':'bandeirantes';if(nf!==fonte){fonte=nf;pedidos=pedAll.filter(p=>(p.fonte||'bandeirantes')===fonte);filtroGer='';filtroSup='';renderFiltros();if(aba==='novo')renderForm();render()}}
+  if(!v){eTipoFix=m;eFiltraTipo();$('#eTipo').value=m;eRenderItens();const eq=m!=='material';document.querySelector('#eTabs [data-e=instalar]').hidden=!eq;$('#eHelp').textContent='Ao aprovar, a quantidade sai do estoque na hora. Se reabrir a decisão, ela volta.'+(eq?' Pedidos aprovados ficam em “A instalar” até alguém marcar a instalação.':'');if(!eq&&eAba==='instalar')eAba='pendente';$('#eK').dataset.eq=eq?'1':''}
   const NOMES={material:['Materiais de propaganda','Peça materiais de propaganda para os seus clientes.','Pedidos de materiais de propaganda: aprovação e saldo.'],geladeira:['Geladeiras','Peça a instalação de geladeiras para os seus clientes.','Pedidos de geladeira: aprovação, saldo e instalação.'],jogo_mesa:['Jogos de mesa','Peça a instalação de jogos de mesa para os seus clientes.','Pedidos de jogos de mesa: aprovação, saldo e instalação.']};
   document.querySelector('.ctl').hidden=!v;$('#mesL').hidden=!v;$('#modVerba').hidden=!v;$('#modEst').hidden=v;$('#fbar').hidden=!v||!aprovador;
-  $('#hTit').textContent=v?'Liberação de verbas':NOMES[m][0];
-  $('#hSub').textContent=v?(aprovador?'Pedidos dos supervisores com a análise de volume de cada cliente.':'Seus pedidos de verba e as respostas da aprovação.'):(aprovador?NOMES[m][2]:NOMES[m][1]);
+  $('#hTit').textContent=v?(m==='h'?'Verba Heineken':'Verbas Cervejas'):NOMES[m][0];
+  $('#hSub').textContent=v?(m==='h'?(podeAprov()?'Pedidos de Verba Heineken. Só você e o Cleubert aprovam.':aprovador?'Pedidos de Verba Heineken (aprovação de Carlos e Cleubert).':'Peça Verba Heineken para os seus clientes. Quem aprova é o Carlos ou o Cleubert.'):(aprovador?'Pedidos dos supervisores com a análise de volume de cada cliente.':'Seus pedidos de verba e as respostas da aprovação.')):(aprovador?NOMES[m][2]:NOMES[m][1]);
   if(!v){estCarrega().catch(()=>{});setEAba(eAba)}
 }
 $('#mods').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)setModulo(b.dataset.m)});
