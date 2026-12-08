@@ -59,11 +59,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .egal button[aria-pressed=true]{outline:2px solid var(--neon,#3dff8f);box-shadow:0 0 16px rgba(61,255,143,.4)}
 .egal button:disabled{opacity:.45}
 #fotoOv img{max-width:min(92vw,900px);max-height:82vh;border-radius:12px;display:block;margin:auto;background:#fff}
-.gfil{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) 1.3fr;gap:10px;margin-top:16px}
+.gfil{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) 1.2fr;gap:10px;margin-top:16px}
 .gfil label[hidden]{display:none}
 .gfil label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
 .gfil select,.gfil input{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:inherit;font:inherit;font-size:14px}
-@media(max-width:900px){.gfil{grid-template-columns:1fr 1fr}.gfil .gbus{grid-column:1/-1}}
+@media(max-width:1100px){.gfil{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.gfil{grid-template-columns:1fr 1fr}.gfil .gbus{grid-column:1/-1}}
 #modGiro .kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
 @media(max-width:820px){#modGiro .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ggrid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:14px}
@@ -319,6 +320,7 @@ td small{display:block;color:var(--mute);font-size:13px}
     <label>Cidade<select id="gCid"></select></label>
     <label>Situação<select id="gSit"><option value="">Todas</option><option value="baixo">Baixo giro</option><option value="atencao">Atenção</option><option value="ok">Na meta</option><option value="recente">Recente (sem mês fechado)</option></select></label>
     <label>Equipamento<select id="gCla"><option value="">Todos</option><option value="Geladeira">Geladeiras</option><option value="Chopeira">Chopeiras</option></select></label>
+    <label>Ação sugerida (SAC)<select id="gAc"></select></label>
     <label class="gbus">Buscar<input id="gBus" type="search" placeholder="Cliente, código, modelo…"></label>
   </div>
   <p class="help" id="gRegraTxt" style="margin:10px 0"></p>
@@ -340,7 +342,7 @@ td small{display:block;color:var(--mute);font-size:13px}
       <div class="full" style="display:flex;gap:12px;align-items:center"><button class="b-ok" type="button" id="rSalva">Salvar regra</button><span class="msg" id="rMsg"></span></div>
       <h3 class="full" style="margin:8px 0 0">Base de equipamentos (Planificador Cliente/Contrato)</h3>
       <label class="full">Arquivo do SAC (.xlsx) ou CSV<span class="hint">Use a exportação “Planificador Cliente_Contrato” como vier do SAC: código do cliente, data fim do contrato (= instalação), descrição, classe, logomarca, portas, meta e instalados.</span><input id="iGel" type="file" accept=".xlsx,.xls,.csv,.txt"></label>
-      <label class="full" style="flex-direction:row;align-items:center;gap:10px;font-weight:500"><input type="checkbox" id="iGelLimpa" checked style="min-height:0;width:20px;height:20px"> Substituir a base atual de equipamentos (recomendado ao enviar a base completa)</label>
+      <label class="full" style="flex-direction:row;align-items:center;gap:10px;font-weight:500"><input type="checkbox" id="iGelLimpa" checked style="min-height:0;width:20px;height:20px"> Substituir os equipamentos atuais das mesmas classes do arquivo (ex.: só geladeiras, mantendo as chopeiras)</label>
       <h3 class="full" style="margin:8px 0 0">Volume mensal por cliente</h3>
       <label class="full">Arquivo do SAC (.xlsx) ou CSV<span class="hint">A mesma planilha de volume por cliente e SKU, com um mês por coluna (202501, 202502…). A ferramenta converte as caixas em hectolitros pelo SKU.</span><input id="iVol" type="file" accept=".xlsx,.xls,.csv,.txt"></label>
       <label class="full" style="flex-direction:row;align-items:center;gap:10px;font-weight:500"><input type="checkbox" id="iVolLimpa" checked style="min-height:0;width:20px;height:20px"> Substituir todo o volume atual (recomendado: a planilha já traz o histórico completo)</label>
@@ -875,6 +877,9 @@ function carregaLeaflet(){
 const fHL=n=>n==null?'—':(Math.round(n*100)/100).toLocaleString('pt-BR');
 const med=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n?(n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2):null};
 const fPct=n=>n==null?'—':Math.round(n*100)+'%';
+const ACORD=['Recolher Equipamento','Renegociar Equipamento','Acompanhar','Inst. < 2 Meses','Ok','Bom Desempenho','Ótimo Desempenho'];
+const prioAc=a=>{const i=ACORD.indexOf(a);return i<0?50:i};
+const ACCOR=a=>/Recolher/.test(a)?'#ff4d6d':/Renegociar/.test(a)?'#ff8a5c':/Acompanhar/.test(a)?'#ffc847':/Inst/.test(a)?'#8aa0ff':a?'#3dff8f':'';
 function calcula(d){
   const r=Object.assign({baixo:.8,atencao:1,meses:3,metaPadrao:1},d.regra||{}),hoje=+d.hoje;
   const todos=new Set();for(const it of d.itens)for(const k of Object.keys(it.vol||{}))todos.add(+k);
@@ -882,7 +887,7 @@ function calcula(d){
   const cli={};
   for(const it of d.itens){const c=cli[it.codigo]||(cli[it.codigo]={codigo:it.codigo,cliente:it.cliente,cidade:it.cidade,canal:it.canal,supervisor:it.supervisor,gerencia:it.gerencia,endereco:it.endereco,lat:it.lat,lon:it.lon,vol:it.vol||{},eq:[]});
     const ins=it.instalada?+it.instalada.slice(0,7).replace('-',''):null;
-    c.eq.push({modelo:it.modelo,contrato:it.patrimonio,ins,instalada:it.instalada,meta:it.meta!=null?+it.meta:+r.metaPadrao,semMeta:it.meta==null,qtd:+it.qtd||1,classe:it.classe||'Geladeira',lote:it.lote||'',portas:it.portas||'',origem:it.origem})}
+    c.eq.push({modelo:it.modelo,contrato:it.patrimonio,ins,instalada:it.instalada,meta:it.meta!=null?+it.meta:+r.metaPadrao,semMeta:it.meta==null,qtd:+it.qtd||1,classe:it.classe||'Geladeira',lote:it.lote||'',portas:it.portas||'',origem:it.origem,acao:it.acao||'',sit4m:it.sit4m||'',ultCompra:it.ultCompra||''})}
   const lista=Object.values(cli);
   for(const c of lista){
     const v=k=>Number(c.vol[k])||0;
@@ -895,6 +900,7 @@ function calcula(d){
     const ins0=Math.min(...c.eq.map(e=>e.ins||999999));const pre=[];if(ins0<999999)for(let k=addMes(ins0,-1),i=0;i<3;i++,k=addMes(k,-1))pre.push(v(k));
     c.antes=pre.length?pre.reduce((a,b)=>a+b,0)/pre.length:null;
     c.sit=c.ating==null?'recente':c.ating<+r.baixo?'baixo':c.ating<+r.atencao?'atencao':'ok';
+    const ac=[...c.eq].filter(e=>e.acao).sort((a,b)=>prioAc(a.acao)-prioAc(b.acao))[0];c.acao=ac?ac.acao:'';c.sit4m=ac?ac.sit4m:'';c.ultCompra=c.eq.map(e=>e.ultCompra).filter(Boolean).sort().pop()||'';
     c.nEq=c.eq.reduce((s,e)=>s+e.qtd,0);c.classes=[...new Set(c.eq.map(e=>e.classe))];
     c.serie=[];for(let k=addMes(ult,-11);k<=ult;k=addMes(k,1))c.serie.push([k,v(k),metaEm(k)]);
   }
@@ -917,17 +923,18 @@ function giroMapa(){
     for(const f of gj.features){if(f.properties.uf==='DF')continue;const c=L.geoJSON(f).getBounds().getCenter();L.marker(c,{interactive:false,icon:L.divIcon({className:'',html:`<span style="color:#3dff8f;font-weight:800;font-size:18px;opacity:.35;letter-spacing:4px">${f.properties.uf==='GO'?'GOIÁS':'TOCANTINS'}</span>`,iconSize:[160,24],iconAnchor:[80,12]})}).addTo(gMap)}}).catch(()=>{});
   gLayer=L.layerGroup().addTo(gMap);setTimeout(()=>gMap.invalidateSize(),50);
 }
-const gf={ger:'',sup:'',cid:'',sit:'',cla:'',q:''};
-function gLista(){if(!gDados)return[];const q=gf.q.trim().toLowerCase();return gDados.cli.filter(i=>(!gf.ger||i.gerencia===gf.ger)&&(!gf.sup||i.supervisor===gf.sup)&&(!gf.cid||i.cidade===gf.cid)&&(!gf.sit||i.sit===gf.sit)&&(!gf.cla||i.classes.includes(gf.cla))&&(!q||[i.cliente,i.codigo,...i.eq.map(e=>e.modelo+' '+e.lote+' '+e.contrato)].join(' ').toLowerCase().includes(q)))}
+const gf={ger:'',sup:'',cid:'',sit:'',cla:'',ac:'',q:''};
+function gLista(){if(!gDados)return[];const q=gf.q.trim().toLowerCase();return gDados.cli.filter(i=>(!gf.ger||i.gerencia===gf.ger)&&(!gf.sup||i.supervisor===gf.sup)&&(!gf.cid||i.cidade===gf.cid)&&(!gf.sit||i.sit===gf.sit)&&(!gf.cla||i.classes.includes(gf.cla))&&(!gf.ac||i.acao===gf.ac)&&(!q||[i.cliente,i.codigo,...i.eq.map(e=>e.modelo+' '+e.lote+' '+e.contrato)].join(' ').toLowerCase().includes(q)))}
 function giroFiltros(){
   if(!gDados)return;const base=gDados.cli;
   const op=(arr,cur,tod)=>`<option value="">${tod}</option>`+[...new Set(arr.filter(Boolean))].sort().map(x=>`<option${x===cur?' selected':''}>${esc(x)}</option>`).join('');
   $('#gGer').innerHTML=op(base.map(i=>i.gerencia),gf.ger,'Todas');
   $('#gSup').innerHTML=op(base.filter(i=>!gf.ger||i.gerencia===gf.ger).map(i=>i.supervisor),gf.sup,'Todos');
   $('#gCid').innerHTML=op(base.filter(i=>(!gf.ger||i.gerencia===gf.ger)&&(!gf.sup||i.supervisor===gf.sup)).map(i=>i.cidade),gf.cid,'Todas');
+  const acs=[...new Set(base.map(i=>i.acao).filter(Boolean))].sort((a,b)=>prioAc(a)-prioAc(b));$('#gAc').innerHTML='<option value="">Todas</option>'+acs.map(a=>`<option${a===gf.ac?' selected':''}>${esc(a)}</option>`).join('');$('#gAc').closest('label').hidden=!acs.length;
   $('#gGer').closest('label').hidden=!aprovador;$('#gSup').closest('label').hidden=!aprovador;
 }
-for(const [id,k] of [['#gGer','ger'],['#gSup','sup'],['#gCid','cid'],['#gSit','sit'],['#gCla','cla']])$(id).addEventListener('change',e=>{gf[k]=e.target.value;if(k==='ger'){gf.sup='';gf.cid=''}if(k==='sup')gf.cid='';giroFiltros();giroRender(true)});
+for(const [id,k] of [['#gGer','ger'],['#gSup','sup'],['#gCid','cid'],['#gSit','sit'],['#gCla','cla'],['#gAc','ac']])$(id).addEventListener('change',e=>{gf[k]=e.target.value;if(k==='ger'){gf.sup='';gf.cid=''}if(k==='sup')gf.cid='';giroFiltros();giroRender(true)});
 $('#gBus').addEventListener('input',e=>{gf.q=e.target.value;giroRender()});
 function giroRender(fit){
   if(!gDados){$('#gK').innerHTML='';$('#gLista').innerHTML='<div class="empty">Carregando…</div>';return}
@@ -943,20 +950,20 @@ function giroRender(fit){
   $('#gRank').innerHTML=rk.length?`<table><thead><tr><th>Supervisor</th><th class="num">Clientes</th><th class="num">Baixo</th><th class="num">% baixo</th><th class="num" title="Atingimento mediano">Ating.</th></tr></thead><tbody>${rk.map(([k,o])=>`<tr data-rs="${esc(k)}" style="cursor:${aprovador?'pointer':'default'}"><td>${esc(k)}</td><td class="num">${o.n}</td><td class="num" style="color:#ff6d86">${o.b}</td><td class="num">${Math.round(o.b/o.n*100)}%</td><td class="num">${o.at?fPct(med(o.at)):'—'}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Sem dados.</div>';
   if(gMap&&gLayer){gLayer.clearLayers();gMarc={};const pts=[];
     for(const i of ls){if(i.lat==null)continue;const mk=L.circleMarker([i.lat,i.lon],{radius:Math.min(11,5+i.nEq),color:'#03140a',weight:1,fillColor:GCOR[i.sit],fillOpacity:.95});
-      mk.bindPopup(()=>`<b>${esc(i.cliente||i.codigo)}</b><br>${esc(i.codigo)} · ${esc(i.cidade||'')}<br>${esc(i.supervisor||'')}<br>${i.eq.map(e=>`${e.qtd>1?e.qtd+'× ':''}${esc(e.classe)} ${esc(e.lote)} · ${esc(e.modelo)}<br><small>meta ${fHL(e.meta)} HL · instalada ${esc(fmtD(e.instalada)||'—')}</small>`).join('<br>')}<br>Volume: <b>${fHL(i.media)} HL/mês</b> · meta ${fHL(i.meta)} HL<br>Atingimento: <b style="color:${GCOR[i.sit]}">${fPct(i.ating)}</b> · <span style="color:${GCOR[i.sit]};font-weight:700">${GROT[i.sit]}</span>`);
+      mk.bindPopup(()=>`<b>${esc(i.cliente||i.codigo)}</b><br>${esc(i.codigo)} · ${esc(i.cidade||'')}<br>${esc(i.supervisor||'')}<br>${i.eq.map(e=>`${e.qtd>1?e.qtd+'× ':''}${esc(e.classe)} ${esc(e.lote)} · ${esc(e.modelo)}<br><small>meta ${fHL(e.meta)} HL · instalada ${esc(fmtD(e.instalada)||'—')}</small>`).join('<br>')}<br>Volume: <b>${fHL(i.media)} HL/mês</b> · meta ${fHL(i.meta)} HL<br>Atingimento: <b style="color:${GCOR[i.sit]}">${fPct(i.ating)}</b> · <span style="color:${GCOR[i.sit]};font-weight:700">${GROT[i.sit]}</span>${i.acao?`<br>SAC: <b style="color:${ACCOR(i.acao)}">${esc(i.acao)}</b>${i.sit4m?' · '+esc(i.sit4m):''}`:''}${i.ultCompra?`<br>Última compra: ${esc(fmtD(i.ultCompra))}`:''}`);
       mk.addTo(gLayer);gMarc[i.codigo]=mk;pts.push([i.lat,i.lon])}
     if(fit&&pts.length)setTimeout(()=>{gMap.invalidateSize();gMap.fitBounds(pts,{padding:[30,30],maxZoom:14})},120);
   }
   const ord={baixo:0,atencao:1,recente:2,ok:3};const vis=[...ls].sort((a,b)=>ord[a.sit]-ord[b.sit]||(a.ating??9)-(b.ating??9));
-  $('#gLista').innerHTML=vis.length?`<div class="scroll"><table class="stack"><thead><tr><th>Cliente</th><th>Equipamentos</th><th>Supervisor</th><th>Últimos 12 meses (HL × meta)</th><th class="num">Volume HL/mês</th><th class="num">Meta HL</th><th class="num">Ating.</th><th>Situação</th></tr></thead><tbody>${vis.slice(0,600).map(i=>{const m=Math.max(.01,...i.serie.map(s=>Math.max(s[1],s[2])));return `<tr data-g="${esc(i.codigo)}"><td>${esc(i.cliente||'—')}<small>${esc(i.codigo)} · ${esc(i.cidade||'')}</small></td><td>${i.eq.map(e=>`${e.qtd>1?e.qtd+'× ':''}${esc(e.classe)}${e.lote?' '+esc(e.lote):''}`).join('<br>')}<small>${i.eq.map(e=>esc(e.modelo)).filter(Boolean).slice(0,2).join(' · ')}</small><small>instalação ${esc(i.eq.map(e=>fmtD(e.instalada)).filter(Boolean).join(', ')||'—')}</small></td><td>${esc(i.supervisor||'')}</td><td><div class="spk" title="${esc(i.serie.map(s=>mesTxt(s[0])+': '+fHL(s[1])+' HL (meta '+fHL(s[2])+')').join(' · '))}">${i.serie.map(s=>`<i class="${s[2]?'':'pre'}" style="height:${Math.max(4,s[1]/m*100)}%;${s[2]?`background:${s[1]>=s[2]*r.atencao?'#3dff8f':s[1]>=s[2]*r.baixo?'#ffc847':'#ff4d6d'}`:''}"></i>`).join('')}</div></td><td class="num">${fHL(i.media)}<small>antes ${fHL(i.antes)}</small></td><td class="num">${fHL(i.meta)}</td><td class="num" style="font-weight:700;color:${GCOR[i.sit]}">${fPct(i.ating)}</td><td><span class="gsit ${i.sit}">${GROT[i.sit]}</span>${i.lat==null?'<small>sem localização</small>':''}</td></tr>`}).join('')}</tbody></table></div>${vis.length>600?`<p class="help">Mostrando 600 de ${vis.length}. Use os filtros para ver os demais.</p>`:''}`
+  $('#gLista').innerHTML=vis.length?`<div class="scroll"><table class="stack"><thead><tr><th>Cliente</th><th>Equipamentos</th><th>Supervisor</th><th>Últimos 12 meses (HL × meta)</th><th class="num">Volume HL/mês</th><th class="num">Meta HL</th><th class="num">Ating.</th><th>Situação</th><th>Ação sugerida (SAC)</th></tr></thead><tbody>${vis.slice(0,600).map(i=>{const m=Math.max(.01,...i.serie.map(s=>Math.max(s[1],s[2])));return `<tr data-g="${esc(i.codigo)}"><td>${esc(i.cliente||'—')}<small>${esc(i.codigo)} · ${esc(i.cidade||'')}</small></td><td>${i.eq.map(e=>`${e.qtd>1?e.qtd+'× ':''}${esc(e.classe)}${e.lote?' '+esc(e.lote):''}`).join('<br>')}<small>${i.eq.map(e=>esc(e.modelo)).filter(Boolean).slice(0,2).join(' · ')}</small><small>instalação ${esc(i.eq.map(e=>fmtD(e.instalada)).filter(Boolean).join(', ')||'—')}</small></td><td>${esc(i.supervisor||'')}</td><td><div class="spk" title="${esc(i.serie.map(s=>mesTxt(s[0])+': '+fHL(s[1])+' HL (meta '+fHL(s[2])+')').join(' · '))}">${i.serie.map(s=>`<i class="${s[2]?'':'pre'}" style="height:${Math.max(4,s[1]/m*100)}%;${s[2]?`background:${s[1]>=s[2]*r.atencao?'#3dff8f':s[1]>=s[2]*r.baixo?'#ffc847':'#ff4d6d'}`:''}"></i>`).join('')}</div></td><td class="num">${fHL(i.media)}<small>antes ${fHL(i.antes)}</small></td><td class="num">${fHL(i.meta)}</td><td class="num" style="font-weight:700;color:${GCOR[i.sit]}">${fPct(i.ating)}</td><td><span class="gsit ${i.sit}">${GROT[i.sit]}</span>${i.lat==null?'<small>sem localização</small>':''}</td><td>${i.acao?`<b style="color:${ACCOR(i.acao)};font-size:13px">${esc(i.acao)}</b>`:'—'}${i.sit4m&&i.sit4m!==i.acao?`<small>${esc(i.sit4m)}</small>`:''}${i.ultCompra?`<small>últ. compra ${esc(fmtD(i.ultCompra))}</small>`:''}</td></tr>`}).join('')}</tbody></table></div>${vis.length>600?`<p class="help">Mostrando 600 de ${vis.length}. Use os filtros para ver os demais.</p>`:''}`
     :`<div class="empty">${gDados.cli.length?'Nenhum cliente neste filtro.':'Nenhum equipamento cadastrado ainda. '+(me&&me.master?'Importe a base em “Importar dados” logo abaixo.':'O gestor ainda vai importar a base.')}</div>`;
 }
 $('#gLista').addEventListener('click',e=>{const tr=e.target.closest('[data-g]');if(!tr||!gMap)return;const mk=gMarc[tr.dataset.g];if(!mk)return;document.querySelector('#gMapa').scrollIntoView({behavior:'smooth',block:'center'});gMap.flyTo(mk.getLatLng(),14,{duration:.8});setTimeout(()=>mk.openPopup(),850)});
 $('#gRank').addEventListener('click',e=>{const tr=e.target.closest('[data-rs]');if(!tr||!aprovador)return;gf.sup=gf.sup===tr.dataset.rs?'':tr.dataset.rs;gf.cid='';giroFiltros();giroRender(true)});
 $('#gCsv').addEventListener('click',async()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',n=v=>v==null?'':String(Math.round(v*100)/100).replace('.',',');
   const ls=gLista(),ms=ls[0]?ls[0].serie.map(s=>mesTxt(s[0])+' HL'):[];
-  const lin=[['Código','Cliente','Cidade','Gerência','Supervisor','Equipamentos','Qtd','Instalação','Meta HL/mês','Volume HL/mês','Atingimento','Antes HL/mês','Situação','Latitude','Longitude',...ms].map(q).join(';')];
-  for(const i of ls)lin.push([i.codigo,i.cliente,i.cidade,i.gerencia,i.supervisor,i.eq.map(e=>e.classe+' '+e.lote+' '+e.modelo).join(' | '),i.nEq,i.eq.map(e=>e.instalada||'').join(' | '),n(i.meta),n(i.media),i.ating==null?'':Math.round(i.ating*100)+'%',n(i.antes),GROT[i.sit],i.lat,i.lon,...i.serie.map(s=>n(s[1]))].map(q).join(';'));
+  const lin=[['Código','Cliente','Cidade','Gerência','Supervisor','Equipamentos','Qtd','Instalação','Meta HL/mês','Volume HL/mês','Atingimento','Antes HL/mês','Situação','Ação sugerida (SAC)','Situação 4 meses (SAC)','Última compra','Latitude','Longitude',...ms].map(q).join(';')];
+  for(const i of ls)lin.push([i.codigo,i.cliente,i.cidade,i.gerencia,i.supervisor,i.eq.map(e=>e.classe+' '+e.lote+' '+e.modelo).join(' | '),i.nEq,i.eq.map(e=>e.instalada||'').join(' | '),n(i.meta),n(i.media),i.ating==null?'':Math.round(i.ating*100)+'%',n(i.antes),GROT[i.sit],i.acao,i.sit4m,i.ultCompra,i.lat,i.lon,...i.serie.map(s=>n(s[1]))].map(q).join(';'));
   try{await navigator.clipboard.writeText(lin.join('\n'));$('#gCsvMsg').textContent='Copiado — cole no Excel.'}catch(e){$('#gCsvMsg').textContent='Não foi possível copiar.'}});
 async function giroResumo(){try{const r=await rpc('adm_gel_resumo');$('#gResumo').textContent=`Na base hoje: ${r.geladeiras} contratos de equipamento · ${r.geo} clientes com localização · ${r.volume} clientes com volume mensal${r.ultimoMes?' (até '+mesTxt(r.ultimoMes)+')':''}.`;
   const rg=Object.assign({baixo:.8,atencao:1,meses:3,metaPadrao:1},(gDados&&gDados.r)||{});$('#rBaixo').value=Math.round(rg.baixo*100);$('#rAten').value=Math.round(rg.atencao*100);$('#rMeses').value=rg.meses;$('#rPadrao').value=rg.metaPadrao}catch(e){}}
@@ -982,7 +989,7 @@ async function linhasGel(f,msg){
   const rows=await lerPlanilha(f,msg);const hi=acha(rows,['Cód. Cliente','Meta Equipamento']);
   if(hi>=0){const h=rows[hi].map(x=>String(x).trim()),c=n=>h.indexOf(n);
     return rows.slice(hi+1).filter(r=>/\d/.test(codCli(r[c('Cód. Cliente')]))).map(r=>{const fim=dataISO(r[c('Data Fim Contrato')])||dataISO(r[c('Data Início Contrato')]);
-      return [codCli(r[c('Cód. Cliente')]),fim,String(r[c('Descrição Equipamento')]||'').trim(),[r[c('Cód. Contrato')],r[c('Cód. Produto')],r[c('Lote (logomarca)')]].filter(Boolean).join('-'),numBR(r[c('Meta Equipamento')]),parseInt(r[c('Instalados')])||1,String(r[c('Classe Material')]||'').trim(),String(r[c('Lote (logomarca)')]||'').trim(),String(r[c('Número de Portas')]||'').trim()]}).map(x=>{if(!isFinite(x[4]))x[4]='';return x})}
+      return [codCli(r[c('Cód. Cliente')]),fim,String(r[c('Descrição Equipamento')]||'').trim(),[r[c('Cód. Contrato')],r[c('Cód. Produto')],r[c('Lote (logomarca)')]].filter(Boolean).join('-'),numBR(r[c('Meta Equipamento')]),parseInt(r[c('Instalados')])||1,String(r[c('Classe Material')]||'').trim(),String(r[c('Lote (logomarca)')]||'').trim(),String(r[c('Número de Portas')]||'').trim(),String(r[c('Ação Sugerida')]||'').trim(),String(r[c('Situação Últ. 4 Meses')]||'').trim(),dataISO(r[c('Data Última Compra')])]}).map(x=>{if(!isFinite(x[4]))x[4]='';return x})}
   return rows.filter(c=>/\d/.test(codCli(c[0]))&&!/^c[oó]d/i.test(c[0])).map(c=>[codCli(c[0]),dataISO(c[1]),c[2]||'',c[3]||'',isFinite(numBR(c[4]))?numBR(c[4]):'',parseInt(c[5])||1,c[6]||'Geladeira',c[7]||'',c[8]||'']);
 }
 async function linhasVol(f,msg){
@@ -1009,7 +1016,7 @@ $('#iEnvia').addEventListener('click',async()=>{
   const m=$('#iMsg');m.className='msg';const res=[];
   try{
     const fg=$('#iGel').files[0];if(fg){const bruto=await linhasGel(fg,m),un={};for(const x of bruto){const k=x[0]+'|'+x[2]+'|'+x[3];if(un[k])un[k][5]+=x[5];else un[k]=x}const lin=Object.values(un);if(!lin.length)throw new Error('Não encontrei linhas de equipamento no arquivo.');const limpa=$('#iGelLimpa').checked;
-      await emLotes('adm_gel_lote',lin,i=>({p_limpar:limpa&&i===0}),m,'Equipamentos');const sd=lin.filter(x=>!x[1]).length;res.push(`${lin.length} contratos de equipamento${sd?` (${sd} sem data)`:''}`)}
+      const classes=[...new Set(lin.map(x=>x[6]).filter(Boolean))];await emLotes('adm_gel_lote',lin,i=>({p_limpar:limpa&&i===0,p_classes:classes}),m,'Equipamentos');const sd=lin.filter(x=>!x[1]).length;res.push(`${lin.length} contratos de equipamento${sd?` (${sd} sem data)`:''}`)}
     const fv=$('#iVol').files[0];if(fv){const {lin,semHL,ms}=await linhasVol(fv,m);if($('#iVolLimpa').checked)await rpc('adm_vol_limpar');await emLotes('adm_vol_lote',lin,{},m,'Volume');res.push(`volume de ${lin.length} clientes (${mesTxt(ms[0])} a ${mesTxt(ms[ms.length-1])}, em HL)${semHL?` · ${semHL} linhas sem litragem no SKU`:''}`)}
     const fo=$('#iGeo').files[0];if(fo){const lin=await linhasGeo(fo,m);await emLotes('adm_geo_lote',lin,{},m,'Localização');res.push(`${lin.length} localizações`)}
     if(!res.length){m.className='msg err';m.textContent='Escolha pelo menos um arquivo.';return}
