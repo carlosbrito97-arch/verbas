@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Liberação de Verbas</title>
+<title>Painel de Controle de Demandas de Cervejas</title>
 <script>
 /* ====== CONFIGURAÇÃO: cole aqui os dados do seu projeto Supabase (Settings → API) ====== */
 window.SUPABASE_URL = "https://bjwbhwjidgyfphbstnrf.supabase.co";
@@ -15,7 +15,7 @@ window.SUPABASE_KEY = "sb_publishable_r-zarhh-dJZdZaW5vXX52A_iefcTTr1";
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Verbas">
+<meta name="apple-mobile-web-app-title" content="Demandas Cervejas">
 <meta name="description" content="Ferramenta de controle de liberação de verba (versão Supabase) comercial para supervisores de vendas. Cada supervisor envia e vê só os próprios pedidos, com cliente, ação, marca, volume previsto e valor; cada pedido traz a análise de crescimento do cliente por marca ou SKU contra o mês passado, o mesmo mês do ano passado e o acumulado do ano. O gestor aprova, aprova com ajuste ou nega; a verba aparece em valor total, por caixa e por unidade, num painel tipo sala de controle.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -73,7 +73,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 </head>
 <body>
-<div class="login" id="login"><form class="lbox" id="fLogin"><div class="marca"><i>✓</i>Cervejas · Desenvolvimento</div><h1>Liberação de verbas</h1><p>Digite o seu código de acesso para entrar.</p><input id="lCode" autocomplete="off" maxlength="20" required aria-label="Código de acesso"><button class="b-ok" type="submit">Entrar</button><span class="msg" id="lMsg" role="status"></span></form></div>
+<div class="login" id="login"><form class="lbox" id="fLogin"><div class="marca"><i>✓</i>Cervejas · Desenvolvimento</div><h1>Painel de Controle de Demandas de Cervejas</h1><p>Digite o seu código de acesso para entrar.</p><input id="lCode" autocomplete="off" maxlength="20" required aria-label="Código de acesso"><button class="b-ok" type="submit">Entrar</button><span class="msg" id="lMsg" role="status"></span></form></div>
 
 <style>
 .top{background:var(--panel);border-bottom:1px solid var(--line)}
@@ -105,7 +105,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 </style>
 <header class="top band"><div class="wrap">
   <div class="head">
-    <div><div class="marca"><i>✓</i>Cervejas · Desenvolvimento</div><h1 id="hTit">Verbas Cervejas</h1><p id="hSub">Pedidos dos supervisores com a análise de volume de cada cliente.</p></div>
+    <div><div class="marca"><i>✓</i>Cervejas · Desenvolvimento</div><h1>Painel de Controle de Demandas de Cervejas</h1><p style="margin:4px 0 0"><b id="hTit">Verbas Cervejas</b></p><p id="hSub">Pedidos dos supervisores com a análise de volume de cada cliente.</p></div>
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
       <span class="who" id="who">Conectando…</span><button class="sair" id="sair" type="button">Sair</button>
       <label class="who mesL" id="mesL">Mês <select class="month" id="mes"></select></label>

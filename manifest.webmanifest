@@ -1,7 +1,7 @@
 {
-  "name": "Liberação de Verbas · Cervejas",
-  "short_name": "Verbas",
-  "description": "Pedidos e aprovação de verba comercial.",
+  "name": "Painel de Controle de Demandas de Cervejas",
+  "short_name": "Demandas Cervejas",
+  "description": "Verbas, materiais, geladeiras e jogos de mesa: pedidos e aprovação.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -9,7 +9,17 @@
   "theme_color": "#0e1114",
   "lang": "pt-BR",
   "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }
