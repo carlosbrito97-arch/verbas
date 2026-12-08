@@ -100,7 +100,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <label class="who mesL" id="mesL">Mês <select class="month" id="mes"></select></label>
     </div>
   </div>
-  <div class="mods" id="mods" role="tablist" aria-label="Módulo"><button type="button" data-m="v" aria-pressed="true">💰 Verbas</button><button type="button" data-m="e" aria-pressed="false">📦 Estoque e equipamentos</button></div>
+  <div class="mods" id="mods" role="tablist" aria-label="Módulo"><button type="button" data-m="v" aria-pressed="true">💰 Verbas</button><button type="button" data-m="material" aria-pressed="false">📦 Materiais</button><button type="button" data-m="geladeira" aria-pressed="false">🧊 Geladeiras</button><button type="button" data-m="jogo_mesa" aria-pressed="false">🪑 Jogos de mesa</button></div>
   <div class="fbar" id="fbar" hidden>
     <label class="who">Gerência <select class="month" id="fGerF"></select></label>
     <label class="who">Supervisor <select class="month" id="fSupF"></select></label>
@@ -255,15 +255,15 @@ td small{display:block;color:var(--mute);font-size:13px}
     <button role="tab" data-e="estoque" aria-selected="false">Estoque</button>
   </nav>
   <section id="eLista">
-    <div class="tools"><input id="eBusca" type="search" placeholder="Buscar cliente, código, supervisor, item…"><select class="month" id="eTipoF"><option value="">Todos os tipos</option><option value="material">Materiais de propaganda</option><option value="geladeira">Geladeiras</option><option value="jogo_mesa">Jogos de mesa</option></select></div>
-    <p class="help" style="margin:0 0 10px">Ao aprovar, a quantidade sai do estoque na hora. Se reabrir a decisão, ela volta. Geladeira e jogo de mesa aprovados ficam em “A instalar” até alguém marcar a instalação.</p>
+    <div class="tools"><input id="eBusca" type="search" placeholder="Buscar cliente, código, supervisor, item…"><select class="month" id="eTipoF" hidden><option value="">Todos os tipos</option><option value="material">Materiais de propaganda</option><option value="geladeira">Geladeiras</option><option value="jogo_mesa">Jogos de mesa</option></select></div>
+    <p class="help" id="eHelp" style="margin:0 0 10px"></p>
     <div id="eTab"></div>
   </section>
   <section id="eNovo" hidden>
     <form class="form" id="feNovo" autocomplete="off">
       <label>Código do cliente *<input id="eCod" required maxlength="30"><span class="hint" id="eCodHint">Digite o código: o cliente precisa ser da sua carteira.</span></label>
       <label>Cliente<input id="eCli" readonly tabindex="-1"></label>
-      <label>O que você precisa? *<select id="eTipo" required><option value="">Selecione…</option><option value="material">Material de propaganda</option><option value="geladeira">Geladeira (instalação)</option><option value="jogo_mesa">Jogo de mesa (instalação)</option></select></label>
+      <label id="eTipoL" hidden>O que você precisa? *<select id="eTipo" required><option value="">Selecione…</option><option value="material">Material de propaganda</option><option value="geladeira">Geladeira (instalação)</option><option value="jogo_mesa">Jogo de mesa (instalação)</option></select></label>
       <label>Item *<select id="eItem" required><option value="">Escolha o tipo primeiro</option></select><span class="hint" id="eSaldo"></span></label>
       <label>Quantidade *<input id="eQtd" type="number" min="1" step="1" inputmode="numeric" required></label>
       <label>Data desejada<input id="eData" type="date"><span class="hint">Para entrega ou instalação.</span></label>
@@ -644,15 +644,19 @@ $('#lista').addEventListener('click',async e=>{
 const TIPO={material:'Material de propaganda',geladeira:'Geladeira',jogo_mesa:'Jogo de mesa'};
 const EST={pendente:'Pendente',aprovado:'Aprovado',ajustado:'Aprovado c/ ajuste',negado:'Negado',instalado:'Instalado'};
 const qf=n=>(Number(n)||0).toLocaleString('pt-BR');
-let ePeds=[],eAba='pendente',eBusca='',eTipoF='',eCli=null,eAlvo=null,eAcao=null,modulo='v';
-const eItens=()=>(me&&me.itens)||[];
+let ePedsAll=[],eAba='pendente',eBusca='',eTipoF='',eCli=null,eAlvo=null,eAcao=null,modulo='v',eTipoFix='material';
+const eItensAll=()=>(me&&me.itens)||[];
+const eItens=()=>eItensAll().filter(i=>i.tipo===eTipoFix);
+let ePeds=[];const eFiltraTipo=()=>{ePeds=ePedsAll.filter(p=>p.tipo===eTipoFix)};
 function reservado(id){return ePeds.filter(p=>p.status==='pendente'&&p.itemId===id).reduce((s,p)=>s+(+p.qtd||0),0)}
-async function estCarrega(){if(!sb||!CODE)return;ePeds=await rpc('est_pedidos')||[];renderEst()}
+async function estCarrega(){if(!sb||!CODE)return;ePedsAll=await rpc('est_pedidos')||[];eFiltraTipo();renderEst()}
 function setModulo(m){
   modulo=m;for(const b of document.querySelectorAll('#mods button'))b.setAttribute('aria-pressed',b.dataset.m===m);
-  const v=m==='v';document.querySelector('.ctl').hidden=!v;$('#mesL').hidden=!v;$('#modVerba').hidden=!v;$('#modEst').hidden=v;$('#fbar').hidden=!v||!aprovador;
-  $('#hTit').textContent=v?'Liberação de verbas':'Estoque e equipamentos';
-  $('#hSub').textContent=v?(aprovador?'Pedidos dos supervisores com a análise de volume de cada cliente.':'Seus pedidos de verba e as respostas da aprovação.'):(aprovador?'Materiais de propaganda, geladeiras e jogos de mesa: pedidos, aprovação, saldo e instalação.':'Peça materiais de propaganda, geladeiras e jogos de mesa para os seus clientes.');
+  const v=m==='v';if(!v){eTipoFix=m;eFiltraTipo();$('#eTipo').value=m;eRenderItens();const eq=m!=='material';document.querySelector('#eTabs [data-e=instalar]').hidden=!eq;$('#eHelp').textContent='Ao aprovar, a quantidade sai do estoque na hora. Se reabrir a decisão, ela volta.'+(eq?' Pedidos aprovados ficam em “A instalar” até alguém marcar a instalação.':'');if(!eq&&eAba==='instalar')eAba='pendente';$('#eK').dataset.eq=eq?'1':''}
+  const NOMES={material:['Materiais de propaganda','Peça materiais de propaganda para os seus clientes.','Pedidos de materiais de propaganda: aprovação e saldo.'],geladeira:['Geladeiras','Peça a instalação de geladeiras para os seus clientes.','Pedidos de geladeira: aprovação, saldo e instalação.'],jogo_mesa:['Jogos de mesa','Peça a instalação de jogos de mesa para os seus clientes.','Pedidos de jogos de mesa: aprovação, saldo e instalação.']};
+  document.querySelector('.ctl').hidden=!v;$('#mesL').hidden=!v;$('#modVerba').hidden=!v;$('#modEst').hidden=v;$('#fbar').hidden=!v||!aprovador;
+  $('#hTit').textContent=v?'Liberação de verbas':NOMES[m][0];
+  $('#hSub').textContent=v?(aprovador?'Pedidos dos supervisores com a análise de volume de cada cliente.':'Seus pedidos de verba e as respostas da aprovação.'):(aprovador?NOMES[m][2]:NOMES[m][1]);
   if(!v){estCarrega().catch(()=>{});setEAba(eAba)}
 }
 $('#mods').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)setModulo(b.dataset.m)});
@@ -666,7 +670,7 @@ function renderEst(){
   const mes=today().slice(0,7),pend=ePeds.filter(p=>p.status==='pendente'),inst=ePeds.filter(p=>['geladeira','jogo_mesa'].includes(p.tipo)&&['aprovado','ajustado'].includes(p.status));
   const aprMes=ePeds.filter(p=>['aprovado','ajustado','instalado'].includes(p.status)&&(p.decididoEm||'').startsWith(mes));
   const semSaldo=eItens().filter(i=>i.ativo&&+i.saldo<=0).length;
-  $('#eK').innerHTML=`<div>Pendentes<b style="color:var(--warn)">${pend.length}</b><small>${aprovador?'aguardando decisão':'aguardando aprovação'}</small></div><div>Aprovados no mês<b style="color:var(--ok)">${aprMes.length}</b><small>${qf(aprMes.reduce((s,p)=>s+(+p.qtdAprovada||0),0))} unidades liberadas</small></div><div>A instalar<b>${inst.length}</b><small>geladeiras e jogos de mesa</small></div><div>Itens sem saldo<b style="color:${semSaldo?'var(--red)':'var(--ok)'}">${semSaldo}</b><small>de ${eItens().filter(i=>i.ativo).length} itens</small></div>`;
+  $('#eK').innerHTML=`<div>Pendentes<b style="color:var(--warn)">${pend.length}</b><small>${aprovador?'aguardando decisão':'aguardando aprovação'}</small></div><div>Aprovados no mês<b style="color:var(--ok)">${aprMes.length}</b><small>${qf(aprMes.reduce((s,p)=>s+(+p.qtdAprovada||0),0))} unidades liberadas</small></div>${eTipoFix==='material'?`<div>Negados no mês<b style="color:var(--red)">${ePeds.filter(p=>p.status==='negado'&&(p.decididoEm||'').startsWith(mes)).length}</b><small>pedidos recusados</small></div>`:`<div>A instalar<b>${inst.length}</b><small>aprovados aguardando instalação</small></div>`}<div>Itens sem saldo<b style="color:${semSaldo?'var(--red)':'var(--ok)'}">${semSaldo}</b><small>de ${eItens().filter(i=>i.ativo).length} itens cadastrados</small></div>`;
   $('#eNPen').textContent=pend.length;$('#eNInst').textContent=inst.length;
   if(['novo','estoque'].includes(eAba)){if(eAba==='estoque')renderEstoque();return}
   const ls=eFiltrados();
@@ -686,7 +690,7 @@ function renderEst(){
 function renderEstoque(){
   const its=eItens().filter(i=>i.ativo);
   $('#eItens').innerHTML=its.length?`<table><thead><tr><th>Tipo</th><th>Item</th><th class="num">Saldo</th><th class="num">Reservado</th><th class="num">Disponível</th>${aprovador?'<th>Entrada (+) ou ajuste (−)</th>':''}</tr></thead><tbody>${its.map(i=>{const r=reservado(i.id),d=+i.saldo-r;return `<tr><td><span class="etipo">${esc(TIPO[i.tipo]||i.tipo)}</span></td><td>${esc(i.nome)}<small>${esc(i.unidade||'')}</small></td><td class="num">${qf(i.saldo)}</td><td class="num">${qf(r)}</td><td class="num" style="color:${d<=0?'var(--red)':'var(--ok)'};font-weight:700">${qf(d)}</td>${aprovador?`<td><div class="einp"><input type="number" step="1" placeholder="+10 / −2" data-mq="${esc(i.id)}" aria-label="Quantidade"><input class="m" placeholder="Motivo (ex.: NF 1234)" data-mm="${esc(i.id)}" aria-label="Motivo"><button class="b-sm" data-mv="${esc(i.id)}">Lançar</button></div></td>`:''}</tr>`}).join('')}</tbody></table>`:'<div class="empty">Nenhum item cadastrado ainda.</div>';
-  if(aprovador)rpc('est_movimentos').then(ms=>{$('#eMovs').innerHTML=(ms||[]).length?`<table><thead><tr><th>Quando</th><th>Item</th><th class="num">Qtd</th><th>Motivo</th><th>Por</th></tr></thead><tbody>${ms.map(m=>`<tr><td>${esc(m.em)}</td><td>${esc(m.item)}</td><td class="num" style="color:${+m.qtd<0?'var(--red)':'var(--ok)'}">${+m.qtd>0?'+':''}${qf(m.qtd)}</td><td>${esc(m.motivo||'')}</td><td>${esc(m.por||'')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Sem movimentações.</div>'}).catch(()=>{});
+  if(aprovador)rpc('est_movimentos').then(ms=>{$('#eMovs').innerHTML=(ms||[]).length?`<table><thead><tr><th>Quando</th><th>Item</th><th class="num">Qtd</th><th>Motivo</th><th>Por</th></tr></thead><tbody>${ms.filter(m=>eItens().some(i=>i.nome===m.item)).map(m=>`<tr><td>${esc(m.em)}</td><td>${esc(m.item)}</td><td class="num" style="color:${+m.qtd<0?'var(--red)':'var(--ok)'}">${+m.qtd>0?'+':''}${qf(m.qtd)}</td><td>${esc(m.motivo||'')}</td><td>${esc(m.por||'')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Sem movimentações.</div>'}).catch(()=>{});
 }
 function setEAba(t){
   eAba=t;for(const b of document.querySelectorAll('#eTabs button'))b.setAttribute('aria-selected',b.dataset.e===t);
