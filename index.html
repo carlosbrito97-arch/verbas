@@ -300,7 +300,7 @@ async function carregaMeta(){
   me=await rpc('sv_login');if(!me)throw new Error('código inválido');
   aprovador=!!me.admin;supLista=me.supervisores||[];
   const ativos=supLista.filter(s=>s.ativo&&!s.admin);
-  cfg={supervisores:aprovador?ativos.map(s=>s.nome):[me.nome],ger:Object.fromEntries((aprovador?ativos:[{nome:me.nome,gerencia:me.gerencia}]).map(s=>[s.nome,s.gerencia||''])),tipos:me.tipos||[],marcas:me.marcas||[]};
+  cfg={supervisores:aprovador?ativos.map(s=>s.nome):[me.nome],ger:Object.fromEntries((aprovador?ativos:[{nome:me.nome,gerencia:me.gerencia}]).map(s=>[s.nome,s.gerencia||''])),tipos:me.tipos||[],marcas:me.marcas||[],skus:me.skus||[]};
   baseMeta={...(me.base||{}),b:(me.base&&me.base.linhas>0)?1:0};
 }
 function statusDe(p){return decisoes[p.id]?.status||'pendente'}
@@ -386,12 +386,18 @@ function recalcV(src){
 }
 function marcasCli(){if(!cli)return[];const t={};for(const it of cli.itens){const m=MARCA(it.sku);t[m]=(t[m]||0)+(it.ytd||0)}return Object.keys(t).sort((a,b)=>t[b]-t[a])}
 function renderMarcas(){const doCli=marcasCli();opts($('#fMarca'),[...doCli,...cfg.marcas.filter(m=>!doCli.includes(m))],'Selecione…');renderSkus()}
-function renderSkus(){const m=$('#fMarca').value;opts($('#fSku'),cli&&m?cli.itens.filter(it=>MARCA(it.sku)===m).map(it=>it.sku):[],'Todos os SKUs da marca')}
+function renderSkus(){
+  const el=$('#fSku'),cur=el.value,m=$('#fMarca').value;
+  const doCli=cli&&m?cli.itens.filter(it=>MARCA(it.sku)===m&&((it.mp||0)+(it.ytd||0)>0)).sort((a,b)=>(b.ytd||0)-(a.ytd||0)).map(it=>it.sku):[];
+  const outros=m?(cfg.skus||[]).filter(s=>MARCA(s)===m&&!doCli.includes(s)):[];
+  el.innerHTML='<option value="">Todos os SKUs da marca</option>'+(doCli.length?'<optgroup label="Que o cliente já compra">'+doCli.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('')+'</optgroup>':'')+(outros.length?`<optgroup label="${doCli.length?'Outros SKUs da marca (novos para o cliente)':'SKUs da marca'}">`+outros.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('')+'</optgroup>':'');
+  if([...doCli,...outros].includes(cur))el.value=cur;
+}
 function renderForm(){
   opts($('#fSup'),cfg.supervisores,'Selecione…');if(!aprovador&&me){$('#fSup').value=me.nome;$('#fSup').disabled=true}opts($('#fTipo'),cfg.tipos,'Selecione…');renderMarcas();
   if(!$('#fIni').value)$('#fIni').value=today();
   recalcV();
-  if(!cli)$('#fCodHint').textContent=baseMeta.b?`Base carregada (${baseMeta.ref||'sem referência'}): digite o código e o histórico vem sozinho.`:'Sem base de vendas carregada: preencha o histórico à mão.';
+  if(!cli)$('#fCodHint').textContent=(baseMeta.b?`Base carregada (${baseMeta.ref||'sem referência'}): digite o código e o histórico vem sozinho.`:'Sem base de vendas carregada: preencha o histórico à mão.')+(aprovador?'':' Você só pode pedir verba para clientes da sua carteira.');
   renderAnForm();
 }
 function aplicaEscopo(){
@@ -413,7 +419,8 @@ async function buscaBase(){
   const cod=$('#fCod').value.trim().toUpperCase();cli=null;renderHist();
   if(!cod||!sb){renderMarcas();return}
   $('#fCodHint').textContent='Buscando cliente na base…';
-  let r=null;try{r=await rpc('sv_cliente',{p_cod:cod})}catch(e){$('#fCodHint').textContent='Não foi possível ler a base.';return}
+  let r=null;try{r=await rpc('sv_cliente',{p_cod:cod})}catch(e){const h=$('#fCodHint');h.textContent=(e&&e.message)||'Não foi possível ler a base.';h.style.color='var(--red)';h.style.fontWeight='600';$('#fCli').value='';renderMarcas();renderAnForm();return}
+  $('#fCodHint').style.color='';$('#fCodHint').style.fontWeight='';
   if(!r){$('#fCodHint').textContent='Código não encontrado na base: preencha o histórico à mão.';renderMarcas();return}
   cli={cod,nome:r.nome||'',itens:(r.itens||[]).map(x=>({sku:x.sku,mp:+x.mp||0,aa:+x.aa||0,ytd:+x.ytd||0,ytdaa:+x.ytdaa||0})),sup:r.sup||'',ger:r.ger||'',canal:r.canal||'',cidade:r.cidade||''};
   if(cli.nome)$('#fCli').value=cli.nome;
