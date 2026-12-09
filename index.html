@@ -307,6 +307,11 @@ td small{display:block;color:var(--mute);font-size:13px}
         <label class="full">Ou cole aqui<span class="hint">Uma linha por item: Tipo; Item; Unidade; Saldo inicial. Tipo = Material, Geladeira ou Jogo de mesa. Itens que já existem não mudam o saldo: use Entrada/Ajuste.</span><textarea id="eItTxt" rows="5" style="font-size:14px"></textarea></label>
         <div class="full" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="b-ok" type="submit">Salvar itens</button><span class="msg" id="eItMsg" role="status"></span></div>
       </form>
+      <form class="form" id="feFotos" style="margin-top:14px">
+        <h3 style="border:0;padding:0;margin:0">Fotos por link (catálogo do Portal do Trade)</h3>
+        <label class="full">Arquivo CSV<span class="hint">Uma linha por item: Item; Link da imagem. Só preenche itens que ainda não têm foto.</span><input id="eFotoFile" type="file" accept=".csv,.txt,text/csv"></label>
+        <div class="full" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="b-ok" type="submit">Importar fotos</button><span class="msg" id="eFotoMsg" role="status"></span></div>
+      </form>
       <h2 style="font-size:20px;margin:22px 0 8px">Últimas movimentações</h2>
       <div class="scroll" id="eMovs"></div>
     </div>
@@ -785,7 +790,7 @@ function eRenderItens(){
   const its=todosIt.filter(i=>!qb||qb.split(/\s+/).every(w=>i.nome.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(w))||i.id===cur);
   $('#eItem').innerHTML=t?'<option value="">Selecione…</option>'+its.map(i=>{const d=+i.saldo-reservado(i.id);return `<option value="${esc(i.id)}"${d<=0?' disabled':''}>${esc(i.nome)} — disponível: ${qf(d)}${d<=0?' (sem saldo)':''}</option>`}).join(''):'<option value="">Escolha o tipo primeiro</option>';
   if(its.some(i=>i.id===cur))$('#eItem').value=cur;eSaldoHint();
-  $('#eGal').innerHTML=its.length?its.map(i=>{const d=+i.saldo-reservado(i.id);return `<button type="button" data-it="${esc(i.id)}" aria-pressed="${$('#eItem').value===i.id}"${d<=0?' disabled':''}>${fotos[i.id]?`<img src="${fotos[i.id]}" alt="">`:`<span class="sem">${ICO[i.tipo]||'📦'}</span>`}${esc(i.nome)}<small>${d<=0?'Sem saldo':'Disponível: '+qf(d)+' '+esc(i.unidade||'')}</small></button>`}).join(''):`<div class="empty">${todosIt.length?'Nenhum item com esse nome.':'Nenhum item cadastrado ainda.'}</div>`;
+  $('#eGal').innerHTML=its.length?its.map(i=>{const d=+i.saldo-reservado(i.id);return `<button type="button" data-it="${esc(i.id)}" aria-pressed="${$('#eItem').value===i.id}"${d<=0?' disabled':''}>${fotos[i.id]?`<img src="${fotos[i.id]}" alt="" loading="lazy" decoding="async">`:`<span class="sem">${ICO[i.tipo]||'📦'}</span>`}${esc(i.nome)}<small>${d<=0?'Sem saldo':'Disponível: '+qf(d)+' '+esc(i.unidade||'')}</small></button>`}).join(''):`<div class="empty">${todosIt.length?'Nenhum item com esse nome.':'Nenhum item cadastrado ainda.'}</div>`;
 }
 function eSaldoHint(){const i=eItens().find(x=>x.id===$('#eItem').value);$('#eSaldo').textContent=i?`Disponível agora: ${qf(+i.saldo-reservado(i.id))} ${i.unidade||''}.`:'';if(i)$('#eQtd').max=Math.max(1,+i.saldo-reservado(i.id))}
 $('#eTipo').addEventListener('change',eRenderItens);$('#eGalBus').addEventListener('input',eRenderItens);let tEstBus=null;$('#eEstBus').addEventListener('input',()=>{clearTimeout(tEstBus);tEstBus=setTimeout(renderEstoque,250)});
@@ -854,6 +859,14 @@ $('#eItens').addEventListener('click',async e=>{
   const q=Number(document.querySelector(`[data-mq="${CSS.escape(id)}"]`).value),mo=document.querySelector(`[data-mm="${CSS.escape(id)}"]`).value.trim();
   if(!q){b.textContent='Informe a qtd';return}
   b.textContent='Lançando…';try{await rpc('est_movimentar',{p_item:+id,p_qtd:q,p_motivo:mo});await carregaMeta();renderEst()}catch(err){b.textContent=err.message||'Erro'}
+});
+$('#feFotos').addEventListener('submit',async e=>{
+  e.preventDefault();const m=$('#eFotoMsg'),f=$('#eFotoFile').files[0];if(!f){m.className='msg err';m.textContent='Escolha o arquivo.';return}
+  const lin=(await f.text()).replace(/^﻿/,'').split(/\r?\n/).map(l=>l.split(';').map(x=>x.trim().replace(/^"|"$/g,''))).filter(c=>c[0]&&/^https:\/\//.test(c[1]||''));
+  if(!lin.length){m.className='msg err';m.textContent='Nenhuma linha com link.';return}
+  m.className='msg';m.textContent='Importando…';let n=0;
+  try{for(let i=0;i<lin.length;i+=200)n+=await rpc('est_fotos_lote',{p_lista:lin.slice(i,i+200),p_trocar:false});fotos={};await carregaFotos();renderEst();m.className='msg ok';m.textContent=`${n} fotos colocadas.`;$('#eFotoFile').value=''}
+  catch(err){m.className='msg err';m.textContent=err.message||'Erro'}
 });
 $('#feItens').addEventListener('submit',async e=>{
   e.preventDefault();const m=$('#eItMsg');let txt=$('#eItTxt').value;const f=$('#eItFile').files[0];if(f)txt=await f.text();
