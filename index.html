@@ -377,6 +377,7 @@ td small{display:block;color:var(--mute);font-size:13px}
   </details>
 </div></section>
 <section class="band" id="modInd" hidden><div class="wrap">
+  <div class="mods" id="iVis" style="margin:0 0 12px"><button type="button" data-v="cob" aria-pressed="true">Cobertura</button><button type="button" data-v="vol" aria-pressed="false">Atacado · Volume</button></div>
   <div class="ifil">
     <label>Gerência<select id="iGer"></select></label>
     <label>Supervisão<select id="iSup"></select></label>
@@ -386,7 +387,7 @@ td small{display:block;color:var(--mute);font-size:13px}
   <div class="itw"><table class="itab" id="iTab"></table></div>
   <p id="iLeg" style="color:var(--mute);font-size:12px;margin-top:10px"></p>
   <details class="card" id="iAdm" hidden style="margin-top:16px;padding:14px"><summary style="cursor:pointer;font-weight:700">Metas do mês (só o gestor)</summary>
-    <p style="font-size:13px;color:var(--mute)">Cole do Excel uma linha por gerência, supervisão ou rota: <b>Nome; Meta CERV TT; Meta HNK TT; Meta HNK RGB; Meta EIS RGB; Meta CERV RGB</b>. Ex.: <code>Gc. An;1476;81;38;54;199</code>. Deixe vazio o indicador sem meta.</p>
+    <p style="font-size:13px;color:var(--mute)">Cole do Excel uma linha por gerência, supervisão ou rota: <b id="iMetasCab"></b> (na visão escolhida acima). Ex.: <code>Gc. An;1476;81;38;54;199</code>. Deixe vazio o indicador sem meta.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end"><label style="display:flex;flex-direction:column;font-size:13px;font-weight:600;gap:4px">Mês<input id="iMes" type="month" style="min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:inherit"></label></div>
     <textarea id="iMetas" rows="8" style="width:100%;margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:inherit;font:13px ui-monospace,monospace"></textarea>
     <div style="display:flex;gap:12px;align-items:center;margin-top:8px"><button class="b-ok" type="button" id="iSalva">Salvar metas</button><span class="msg" id="iMsg"></span></div>
@@ -778,8 +779,9 @@ function setModulo(m){
   if(ind)indAbrir();
 }
 // ---------- Indicadores de cobertura ----------
-const IND=[['ctt','COB CERV TT'],['htt','COB HNK TT'],['hrgb','COB HNK RGB'],['ergb','COB EIS RGB'],['crgb','COB CERV RGB TT']];
-let iDados=null,iMetas={},iGer='',iSup='',iRota='';
+const IND_COB=[['ctt','COB CERV TT'],['htt','COB HNK TT'],['hrgb','COB HNK RGB'],['ergb','COB EIS RGB'],['crgb','COB CERV RGB TT']];
+const IND_VOL=[['vtt','VOL CERVEJAS TT'],['vsol','VOL DE SOL'],['veis','VOL EISEN TT'],['vest','VOL EISEN EST']];
+let IND=IND_COB,iVis='cob',iDados=null,iMetas={},iGer='',iSup='',iRota='';
 function iDiasUteis(mes,de){ // seg–sex, sem feriados nacionais; restantes = depois de "de"
   const y=+mes.slice(0,4),m=+mes.slice(4,6),fer=['01-01','04-21','05-01','09-07','10-12','11-02','11-15','11-20','12-25'];
   let n=0,tot=0;const ult=new Date(y,m,0).getDate();
@@ -812,7 +814,7 @@ function indRender(){
   if(iRota){nivel='Rota';linhas=[[iRota,D.rota[iRota]?.i||{}]]}
   else if(iSup){nivel='Rota';linhas=Object.entries(D.rota).filter(([k,v])=>v.s===iSup).map(([k,v])=>[k,v.i])}
   else if(iGer){nivel='Supervisão';linhas=Object.entries(D.sup).filter(([k,v])=>v.g===iGer).map(([k,v])=>[k,v.i])}
-  else{nivel='Gerência';linhas=Object.entries(D.ger).filter(([k])=>M[k]||!Object.keys(M).length).map(([k,v])=>[k,v])}
+  else{nivel='Gerência';linhas=Object.entries(D.ger).filter(([k])=>M[k]&&IND.some(([x])=>M[k][x])).map(([k,v])=>[k,v])}
   linhas.sort((a,b)=>a[0].localeCompare(b[0],'pt',{numeric:true}));
   const f=n=>n==null?'–':qf(Math.round(n));
   const cor=pc=>pc==null?'':pc>=1?'bom':pc>=ritmo?'':pc>=ritmo*0.8?'med':'neg';
@@ -830,10 +832,13 @@ function indRender(){
   const corpo=linhas.map(([n,I])=>linha(n,I,M[n],'',nivel!=='Rota')).join('');
   const T={},TM={};for(const [k] of IND){T[k]=[tot[k]?.r||0,tot[k]?.d||0];TM[k]=tot[k]?.m||0}
   const totLin=linhas.length>1?linha('Totais',T,TM,'itot',false):'';
-  $('#iTab').innerHTML=`<thead><tr><th rowspan="2">${nivel}</th><th rowspan="2" class="g2">% TT</th>${IND.map(([k,t],i)=>`<th colspan="6" class="${i%2?'g2':''}">${t}</th>`).join('')}</tr><tr>${IND.map(()=>`<th class="sep">Meta</th><th>Real</th><th>Meta dia</th><th>${esc(dd)}</th><th>Dif</th><th>%</th>`).join('')}</tr></thead><tbody>${corpo||'<tr><td colspan="32">Sem vendas neste filtro.</td></tr>'}${totLin}</tbody>`;
+  $('#iTab').innerHTML=`<thead><tr><th rowspan="2">${nivel}</th><th rowspan="2" class="g2">% TT</th>${IND.map(([k,t],i)=>`<th colspan="6" class="${i%2?'g2':''}">${t}</th>`).join('')}</tr><tr>${IND.map(()=>`<th class="sep">Meta</th><th>Real</th><th>Meta dia</th><th>${esc(dd)}</th><th>Dif</th><th>%</th>`).join('')}</tr></thead><tbody>${corpo||'<tr><td colspan="40">Sem vendas neste filtro.</td></tr>'}${totLin}</tbody>`;
+  for(const b of document.querySelectorAll('#iVis button'))b.setAttribute('aria-pressed',b.dataset.v===iVis);
+  $('#iMetasCab').textContent='Nome; '+IND.map(([k,t])=>'Meta '+t).join('; ');
   $('#iInfo').textContent=`Vendas até ${ate} · ${du.rest} dias úteis restantes · ritmo esperado ${Math.round(ritmo*100)}%`;
-  $('#iLeg').innerHTML=`Cobertura = nº de clientes que compraram no mês. RGB = garrafa retornável (VR). <b>Meta dia</b> = quanto falta ÷ dias úteis restantes (seg–sex, sem feriados). <b>${esc(dd)}</b> = clientes que compraram no último dia faturado. <b>% TT</b> = média dos indicadores com meta. Cor do %: verde ≥ 100%, laranja abaixo do ritmo do mês, vermelho bem abaixo. Clique numa linha para abrir o detalhe. ${nivel!=='Gerência'&&!linhas.some(([n])=>M[n])?'Metas por supervisão/rota ainda não cadastradas: aparece só o realizado. ':''}Atualiza sozinho todo dia.`;
+  $('#iLeg').innerHTML=`${iVis==='vol'?'Volume em hectolitros (HL). EISEN EST = Eisenbahn especiais (IPA, Pale Ale, Weizen…, sem a Pilsen).':'Cobertura = nº de clientes que compraram no mês. RGB = garrafa retornável (VR).'} <b>Meta dia</b> = quanto falta ÷ dias úteis restantes (seg–sex, sem feriados). <b>${esc(dd)}</b> = ${iVis==='vol'?'volume':'clientes que compraram'} no último dia faturado. <b>% TT</b> = média dos indicadores com meta. Cor do %: verde ≥ 100%, laranja abaixo do ritmo do mês, vermelho bem abaixo. Clique numa linha para abrir o detalhe. ${nivel!=='Gerência'&&!linhas.some(([n])=>M[n])?'Metas por supervisão/rota ainda não cadastradas: aparece só o realizado. ':''}Atualiza sozinho todo dia.`;
 }
+$('#iVis').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b||!iDados)return;iVis=b.dataset.v;IND=iVis==='vol'?IND_VOL:IND_COB;iFiltros();indRender()});
 $('#iGer').addEventListener('change',e=>{iGer=e.target.value;iSup='';iRota='';iFiltros();indRender()});
 $('#iSup').addEventListener('change',e=>{iSup=e.target.value;iRota='';if(iSup&&!iGer)iGer=iDados.dados.sup[iSup]?.g||'';iFiltros();indRender()});
 $('#iRota').addEventListener('change',e=>{iRota=e.target.value;if(iRota){const r=iDados.dados.rota[iRota];iGer=r?.g||iGer;iSup=r?.s||iSup}iFiltros();indRender()});
