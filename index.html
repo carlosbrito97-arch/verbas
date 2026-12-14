@@ -824,7 +824,7 @@ function indRender(){
   const ate=iDados.ate||'',dd=ate.slice(0,5)||'Último dia';
   const cel=(meta,real,dia)=>{
     const tem=meta>0,dif=tem?real-meta:null,pc=tem?real/meta:null,md=tem?Math.max(0,Math.ceil((meta-real)/Math.max(du.rest,1))):null;
-    return {html:`<td class="sep">${tem?f(meta):'–'}</td><td>${real?f(real):'–'}</td><td class="md">${tem?(md?f(md):'✓'):'–'}</td><td>${dia?f(dia):'–'}</td><td class="${dif<0?'neg':dif>0?'bom':''}">${tem?(dif>0?'+':'')+f(dif):'–'}</td><td class="pc ${cor(pc)}">${pc==null?'–':Math.round(pc*100)+'%'}</td>`,pc};
+    return {html:`<td class="sep">${tem?f(meta):'–'}</td><td>${real?f(real):'–'}</td><td class="md">${tem?(md?f(md):'✓'):'–'}</td><td class="${dif<0?'neg':dif>0?'bom':''}">${tem?(dif>0?'+':'')+f(dif):'–'}</td><td class="pc ${cor(pc)}">${pc==null?'–':Math.round(pc*100)+'%'}</td>`,pc};
   };
   const tot={};
   const linha=(nome,I,meta,cls,clicavel)=>{
@@ -835,11 +835,11 @@ function indRender(){
   const corpo=linhas.map(([n,I])=>linha(n,I,M[n],'',nivel!=='Rota')).join('');
   const T={},TM={};for(const [k] of IND){T[k]=[tot[k]?.r||0,tot[k]?.d||0];TM[k]=tot[k]?.m||0}
   const totLin=linhas.length>1?linha('Totais',T,TM,'itot',false):'';
-  $('#iTab').innerHTML=`<thead><tr><th rowspan="2">${nivel}</th><th rowspan="2" class="g2">% TT</th>${IND.map(([k,t],i)=>`<th colspan="6" class="${i%2?'g2':''}">${t}</th>`).join('')}</tr><tr>${IND.map(()=>`<th class="sep">Meta</th><th>Real</th><th>Meta dia</th><th>${esc(dd)}</th><th>Dif</th><th>%</th>`).join('')}</tr></thead><tbody>${corpo||'<tr><td colspan="40">Sem vendas neste filtro.</td></tr>'}${totLin}</tbody>`;
+  $('#iTab').innerHTML=`<thead><tr><th rowspan="2">${nivel}</th><th rowspan="2" class="g2">% TT</th>${IND.map(([k,t],i)=>`<th colspan="5" class="${i%2?'g2':''}">${t}</th>`).join('')}</tr><tr>${IND.map(()=>`<th class="sep">Meta</th><th>Real</th><th>Meta dia</th><th>Dif</th><th>%</th>`).join('')}</tr></thead><tbody>${corpo||'<tr><td colspan="40">Sem vendas neste filtro.</td></tr>'}${totLin}</tbody>`;
   for(const b of document.querySelectorAll('#iVis button'))b.setAttribute('aria-pressed',b.dataset.v===iVis);
   $('#iMetasCab').textContent='Nome; '+IND.map(([k,t])=>'Meta '+t).join('; ');
   $('#iInfo').textContent=`Vendas até ${ate} · ${du.rest} dias úteis restantes · ritmo esperado ${Math.round(ritmo*100)}%`;
-  $('#iLeg').innerHTML=`${iVis==='vol'?'Volume em hectolitros (HL). EISEN EST = Eisenbahn especiais (IPA, Pale Ale, Weizen…, sem a Pilsen).':'Cobertura = nº de clientes que compraram no mês. RGB = garrafa retornável (VR).'} <b>Meta dia</b> = quanto falta ÷ dias úteis restantes (seg–sex, sem feriados). <b>${esc(dd)}</b> = ${iVis==='vol'?'volume':'clientes que compraram'} no último dia faturado. <b>% TT</b> = média dos indicadores com meta. Cor do %: verde ≥ 100%, laranja abaixo do ritmo do mês, vermelho bem abaixo. Clique numa linha para abrir o detalhe. ${nivel!=='Gerência'&&!linhas.some(([n])=>M[n])?'Metas por supervisão/rota ainda não cadastradas: aparece só o realizado. ':''}Atualiza sozinho todo dia.`;
+  $('#iLeg').innerHTML=`${iVis==='vol'?'Volume em hectolitros (HL). EISEN EST = Eisenbahn especiais (IPA, Pale Ale, Weizen…, sem a Pilsen).':'Cobertura = nº de clientes que compraram no mês. RGB = garrafa retornável (VR).'} <b>Meta dia</b> = quanto falta ÷ dias úteis restantes (seg–sex, sem feriados). <b>% TT</b> = média dos indicadores com meta. Cor do %: verde ≥ 100%, laranja abaixo do ritmo do mês, vermelho bem abaixo. Clique numa linha para abrir o detalhe. ${nivel!=='Gerência'&&!linhas.some(([n])=>M[n])?'Metas por supervisão/rota ainda não cadastradas: aparece só o realizado. ':''}Atualiza sozinho todo dia.`;
 }
 $('#iVis').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b||!iDados)return;iVis=b.dataset.v;IND=iVis==='vol'?IND_VOL:IND_COB;iFiltros();indRender()});
 $('#iGer').addEventListener('change',e=>{iGer=e.target.value;iSup='';iRota='';iFiltros();indRender()});
