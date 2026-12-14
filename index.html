@@ -389,6 +389,8 @@ td small{display:block;color:var(--mute);font-size:13px}
   <details class="card" id="iAdm" hidden style="margin-top:16px;padding:14px"><summary style="cursor:pointer;font-weight:700">Metas do mês (só o gestor)</summary>
     <p style="font-size:13px;color:var(--mute)">Cole do Excel uma linha por gerência, supervisão ou rota: <b id="iMetasCab"></b> (na visão escolhida acima). Ex.: <code>Gc. An;1476;81;38;54;199</code>. Deixe vazio o indicador sem meta.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end"><label style="display:flex;flex-direction:column;font-size:13px;font-weight:600;gap:4px">Mês<input id="iMes" type="month" style="min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:inherit"></label></div>
+    <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;margin-top:10px">Arquivo de metas do Analytics (AM_FAT_BND_ANALISE_META.xlsx — todas as abas: gerência, supervisão e rota)<input id="iMetaArq" type="file" accept=".xlsx,.xls"></label>
+    <p style="font-size:13px;color:var(--mute);margin:8px 0 0">Ou cole manualmente:</p>
     <textarea id="iMetas" rows="8" style="width:100%;margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:inherit;font:13px ui-monospace,monospace"></textarea>
     <div style="display:flex;gap:12px;align-items:center;margin-top:8px"><button class="b-ok" type="button" id="iSalva">Salvar metas</button><span class="msg" id="iMsg"></span></div>
   </details>
@@ -814,6 +816,7 @@ function indRender(){
   if(iRota){nivel='Rota';linhas=[[iRota,D.rota[iRota]?.i||{}]]}
   else if(iSup){nivel='Rota';linhas=Object.entries(D.rota).filter(([k,v])=>v.s===iSup).map(([k,v])=>[k,v.i])}
   else if(iGer){nivel='Supervisão';linhas=Object.entries(D.sup).filter(([k,v])=>v.g===iGer).map(([k,v])=>[k,v.i])}
+  else if(iVis==='vol'){nivel='Supervisão';linhas=Object.entries(D.sup).filter(([k])=>M[k]&&IND.some(([x])=>M[k][x])).map(([k,v])=>[k,v.i]);for(const k of Object.keys(M))if(!D.sup[k]&&k.startsWith('Sv.')&&IND.some(([x])=>M[k][x]))linhas.push([k,{}])}
   else{nivel='Gerência';linhas=Object.entries(D.ger).filter(([k])=>M[k]&&IND.some(([x])=>M[k][x])).map(([k,v])=>[k,v])}
   linhas.sort((a,b)=>a[0].localeCompare(b[0],'pt',{numeric:true}));
   const f=n=>n==null?'–':qf(Math.round(n));
@@ -843,7 +846,27 @@ $('#iGer').addEventListener('change',e=>{iGer=e.target.value;iSup='';iRota='';iF
 $('#iSup').addEventListener('change',e=>{iSup=e.target.value;iRota='';if(iSup&&!iGer)iGer=iDados.dados.sup[iSup]?.g||'';iFiltros();indRender()});
 $('#iRota').addEventListener('change',e=>{iRota=e.target.value;if(iRota){const r=iDados.dados.rota[iRota];iGer=r?.g||iGer;iSup=r?.s||iSup}iFiltros();indRender()});
 $('#iTab').addEventListener('click',e=>{const tr=e.target.closest('tr.cl');if(!tr)return;const n=tr.dataset.n;
-  if(!iGer){iGer=n}else if(!iSup){iSup=n}iFiltros();indRender()});
+  if(iVis==='vol'&&!iGer&&!iSup&&iDados.dados.sup[n]){iSup=n;iGer=iDados.dados.sup[n].g}else if(!iGer){iGer=n}else if(!iSup){iSup=n}iFiltros();indRender()});
+$('#iMetaArq').addEventListener('change',async e=>{
+  const f=e.target.files[0],m=$('#iMsg');if(!f)return;const mes=$('#iMes').value.replace('-','');
+  if(!/^\d{6}$/.test(mes)){m.className='msg err';m.textContent='Escolha o mês antes.';return}
+  const COL={'META CTT':'ctt','META HTT':'htt','META HRGB':'hrgb','META ERGB':'ergb','META CRGB':'crgb','META V CTT':'vtt','META V SOL':'vsol','META V EISEN TT':'veis','META V EISEN EST':'vest'};
+  try{m.className='msg';m.textContent='Lendo '+f.name+'…';if(!window.XLSX)await carregaScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
+    const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const metas={};let n=0;
+    for(const nm of wb.SheetNames){const L=XLSX.utils.sheet_to_json(wb.Sheets[nm],{header:1,raw:true,defval:''});
+      const h=L.findIndex(r=>r.some(c=>COL[String(c).trim().toUpperCase()]));if(h<0)continue;
+      const cab=L[h].map(c=>COL[String(c).trim().toUpperCase()]||null);
+      const ni=L.slice(h+1,h+3).map(r=>r.findIndex(c=>/meta sap|ger[eê]ncia|supervis|rota/i.test(String(c)))).find(i=>i>=0);const nc=ni>=0?ni:0;
+      for(const r of L.slice(h+1)){const nome=String(r[nc]??'').trim();if(!nome||/meta sap|^totais$|^measures$/i.test(nome))continue;
+        const o={};cab.forEach((k,i)=>{if(!k)return;const v=Number(r[i]);if(v>0)o[k]=Math.round(v*100)/100});
+        if(Object.keys(o).length){metas[nome]={...(metas[nome]||{}),...o};n++}}}
+    if(!n){m.className='msg err';m.textContent='Não encontrei metas no arquivo.';return}
+    m.textContent='Salvando…';await rpc('adm_ind_metas',{p_mes:mes,p_metas:metas});
+    for(const [k,v] of Object.entries(metas))(iMetas[mes]=iMetas[mes]||{})[k]={...(iMetas[mes][k]||{}),...v};
+    indRender();m.className='msg ok';m.textContent=`Metas carregadas: ${Object.keys(metas).length} gerências, supervisões e rotas.`}
+  catch(err){m.className='msg err';m.textContent='Não foi possível ler o arquivo.'}
+  e.target.value='';
+});
 $('#iSalva').addEventListener('click',async()=>{
   const m=$('#iMsg'),mes=$('#iMes').value.replace('-','');if(!/^\d{6}$/.test(mes)){m.className='msg err';m.textContent='Escolha o mês.';return}
   const metas={};let n=0;
