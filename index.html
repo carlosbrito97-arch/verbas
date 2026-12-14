@@ -551,10 +551,10 @@ function aplicaEscopo(){
 }
 function renderHist(){
   if(!cli){$('#fHist').innerHTML='';return}
-  const g={};for(const it of cli.itens){const m=MARCA(it.sku),r=g[m]||(g[m]={mp:0,aa:0,ytd:0,ytdaa:0});for(const k of ['mp','aa','ytd','ytdaa'])r[k]+=it[k]||0}
+  const g={};for(const it of cli.itens){const m=MARCA(it.sku),r=g[m]||(g[m]={mp:0,aa:0,ytd:0,ytdaa:0,atual:0});for(const k of ['mp','aa','ytd','ytdaa','atual'])r[k]+=it[k]||0}
   const rows=Object.entries(g).sort((a,b)=>b[1].ytd-a[1].ytd);
   const p=(a,b)=>{const v=b>0?a/b-1:null;return `<b class="${cls(v)}">${pct(v)}</b>`};
-  $('#fHist').innerHTML=`<table><thead><tr><th>Histórico do cliente por marca</th><th class="num">Mês passado</th><th class="num">Mesmo mês AA</th><th class="num">Acum. ano</th><th class="num">Acum. AA</th><th class="num">Acum. vs AA</th></tr></thead><tbody>${rows.map(([m,r])=>`<tr><td>${esc(m)}</td><td class="num">${esc(cx(r.mp))}</td><td class="num">${esc(cx(r.aa))}</td><td class="num">${esc(cx(r.ytd))}</td><td class="num">${esc(cx(r.ytdaa))}</td><td class="num">${p(r.ytd,r.ytdaa)}</td></tr>`).join('')}</tbody></table>`;
+  $('#fHist').innerHTML=`<table><thead><tr><th>Histórico do cliente por marca</th><th class="num">Mês passado</th><th class="num">Mesmo mês AA</th><th class="num">Acum. ano</th><th class="num">Acum. AA</th><th class="num">Acum. vs AA</th><th class="num">Mês atual*</th></tr></thead><tbody>${rows.map(([m,r])=>`<tr><td>${esc(m)}</td><td class="num">${esc(cx(r.mp))}</td><td class="num">${esc(cx(r.aa))}</td><td class="num">${esc(cx(r.ytd))}</td><td class="num">${esc(cx(r.ytdaa))}</td><td class="num">${p(r.ytd,r.ytdaa)}</td><td class="num">${esc(cx(r.atual))}</td></tr>`).join('')}</tbody></table>${baseMeta.ate?`<p style="color:var(--mute);font-size:12px;margin:6px 0 0">* Mês atual: vendas até ${esc(baseMeta.ate)} (atualizado automaticamente todo dia).</p>`:''}`;
 }
 async function buscaBase(){
   const cod=$('#fCod').value.trim().toUpperCase();cli=null;renderHist();
@@ -563,7 +563,7 @@ async function buscaBase(){
   let r=null;try{r=await rpc('sv_cliente',{p_cod:cod})}catch(e){const h=$('#fCodHint');h.textContent=(e&&e.message)||'Não foi possível ler a base.';h.style.color='var(--red)';h.style.fontWeight='600';$('#fCli').value='';renderMarcas();renderAnForm();return}
   $('#fCodHint').style.color='';$('#fCodHint').style.fontWeight='';
   if(!r){$('#fCodHint').textContent='Código não encontrado na base: preencha o histórico à mão.';renderMarcas();return}
-  cli={cod,nome:r.nome||'',itens:(r.itens||[]).map(x=>({sku:x.sku,mp:+x.mp||0,aa:+x.aa||0,ytd:+x.ytd||0,ytdaa:+x.ytdaa||0})),sup:r.sup||'',ger:r.ger||'',canal:r.canal||'',cidade:r.cidade||''};
+  cli={cod,nome:r.nome||'',itens:(r.itens||[]).map(x=>({sku:x.sku,mp:+x.mp||0,aa:+x.aa||0,ytd:+x.ytd||0,ytdaa:+x.ytdaa||0,atual:+x.atual||0})),sup:r.sup||'',ger:r.ger||'',canal:r.canal||'',cidade:r.cidade||''};
   if(cli.nome)$('#fCli').value=cli.nome;
   if(aprovador&&cli.sup){const el=$('#fSup');if(![...el.options].some(o=>o.value===cli.sup)){const o=document.createElement('option');o.textContent=cli.sup;el.appendChild(o)}el.value=cli.sup}
   renderMarcas();renderHist();aplicaEscopo();recalcV();
@@ -815,7 +815,7 @@ $('#eCod').addEventListener('change',async()=>{
   try{const r=await rpc('sv_cliente',{p_cod:cod});if(!r){h.textContent='Cliente não encontrado.';return}
     eCli=r;$('#eCli').value=r.nome||'';h.textContent=[r.sup,r.canal,r.cidade].filter(Boolean).join(' · ');
     const s=k=>(r.itens||[]).reduce((a,i)=>a+(+i[k]||0),0),g=s('ytdaa')>0?s('ytd')/s('ytdaa')-1:null;
-    $('#eVol').innerHTML=`<div>Volume do mês passado<b>${qf(s('mp'))} cx</b>todas as marcas</div><div>Mesmo mês do ano passado<b>${qf(s('aa'))} cx</b></div><div>Acumulado do ano<b>${qf(s('ytd'))} cx</b>vs ${qf(s('ytdaa'))} cx no ano passado</div><div>Crescimento acumulado<b class="${cls(g)}">${pct(g)}</b></div>`;
+    $('#eVol').innerHTML=`<div>Volume do mês passado<b>${qf(s('mp'))} cx</b>todas as marcas</div><div>Mesmo mês do ano passado<b>${qf(s('aa'))} cx</b></div><div>Acumulado do ano<b>${qf(s('ytd'))} cx</b>vs ${qf(s('ytdaa'))} cx no ano passado</div><div>Crescimento acumulado<b class="${cls(g)}">${pct(g)}</b></div><div>Mês atual até agora<b>${qf(s('atual'))} cx</b>${baseMeta.ate?'vendas até '+esc(baseMeta.ate):''}</div>`;
   }catch(e){h.textContent=((e&&e.message)||'Não foi possível ler o cliente.').replace('pedir verba','solicitar');h.style.color='var(--red)';h.style.fontWeight='600'}
 });
 $('#feNovo').addEventListener('submit',async e=>{
