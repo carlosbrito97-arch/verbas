@@ -84,6 +84,19 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .itab tr.itot td{font-weight:800;background:color-mix(in srgb,var(--mute) 16%,var(--card))}
 .itab tr.cl{cursor:pointer}.itab tr.cl:hover td{background:color-mix(in srgb,var(--ok) 8%,var(--card))}
 @media(max-width:700px){#modInd .ifil{grid-template-columns:1fr 1fr}}
+#modDash .gfil{grid-template-columns:repeat(6,minmax(0,1fr));margin-top:0}
+@media(max-width:1000px){#modDash .gfil{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){#modDash .gfil{grid-template-columns:1fr 1fr}}
+.dinfo{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0;color:var(--mute);font-size:13px}.dinfo button{min-height:36px;font-size:13px}
+.dk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.dk>div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.dk span{display:block;font-size:13px;font-weight:600;color:var(--mute)}.dk b{display:block;font:700 clamp(24px,2.6vw,34px)/1.15 "Inter Tight",Inter,sans-serif;margin:6px 0 2px;font-variant-numeric:tabular-nums}.dk b small{font-size:.5em;font-weight:600;color:var(--mute)}.dk em{font-style:normal;font-size:12.5px;color:var(--mute)}
+.dg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.dg>div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}.dg h2,#modDash h2.dt{font-size:18px;margin:0 0 12px}#modDash h2.dt{margin:22px 0 0}
+.dbar{display:grid;grid-template-columns:84px minmax(0,1fr) 128px;gap:10px;align-items:center;font-size:14px;padding:5px 0}
+.dbar i{display:block;height:16px;border-radius:0 4px 4px 0;background:var(--ok);min-width:2px}.dbar span:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}.dbar small{font-weight:400;color:var(--mute)}
+@media(max-width:1000px){.dk{grid-template-columns:repeat(2,minmax(0,1fr))}.dk>div:first-child{grid-column:1/-1}}
+@media(max-width:820px){.dg{grid-template-columns:1fr}}
 #modGiro .kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
 @media(max-width:820px){#modGiro .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ggrid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:14px}
@@ -149,7 +162,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <label class="who mesL" id="mesL">Mês <select class="month" id="mes"></select></label>
     </div>
   </div>
-  <div class="mods" id="mods" role="tablist" aria-label="Módulo"><button type="button" data-m="v" aria-pressed="true">💰 Verbas Cervejas</button><button type="button" data-m="h" aria-pressed="false">🟢 Verba Heineken</button><button type="button" data-m="material" aria-pressed="false">📦 Materiais</button><button type="button" data-m="geladeira" aria-pressed="false">🧊 Geladeiras</button><button type="button" data-m="jogo_mesa" aria-pressed="false">🪑 Jogos de mesa</button><button type="button" data-m="giro" aria-pressed="false">📍 Baixo giro</button><button type="button" data-m="ind" aria-pressed="false">📊 Indicadores</button></div>
+  <div class="mods" id="mods" role="tablist" aria-label="Módulo"><button type="button" data-m="v" aria-pressed="true">💰 Verbas Cervejas</button><button type="button" data-m="h" aria-pressed="false">🟢 Verba Heineken</button><button type="button" data-m="material" aria-pressed="false">📦 Materiais</button><button type="button" data-m="geladeira" aria-pressed="false">🧊 Geladeiras</button><button type="button" data-m="jogo_mesa" aria-pressed="false">🪑 Jogos de mesa</button><button type="button" data-m="giro" aria-pressed="false">📍 Baixo giro</button><button type="button" data-m="ind" aria-pressed="false">📊 Indicadores</button><button type="button" data-m="dash" id="mDash" aria-pressed="false" hidden>📈 Dashboard</button></div>
   <div class="fbar" id="fbar" hidden>
     <label class="who">Gerência <select class="month" id="fGerF"></select></label>
     <label class="who">Supervisor <select class="month" id="fSupF"></select></label>
@@ -395,6 +408,18 @@ td small{display:block;color:var(--mute);font-size:13px}
     <div style="display:flex;gap:12px;align-items:center;margin-top:8px"><button class="b-ok" type="button" id="iSalva">Salvar metas</button><span class="msg" id="iMsg"></span></div>
   </details>
 </div></section>
+<section class="band" id="modDash" hidden><div class="wrap">
+  <div class="gfil" id="dFil">
+    <label>Mês<select id="dMes"></select></label>
+    <label>Gerência<select id="dGer"></select></label><label>Supervisão<select id="dSup"></select></label><label>Rota<select id="dRota"></select></label>
+    <label>Canal<select id="dSeg"></select></label><label>Cidade<select id="dCid"></select></label>
+    <label>Marca<select id="dMar"></select></label><label>Embalagem<select id="dEmb"><option value="">Todas</option><option value="r">RGB (retornável)</option><option value="d">Descartável e barril</option></select></label>
+    <label>De<input type="date" id="dDe"></label><label>Até<input type="date" id="dAte"></label>
+    <label>Notas<select id="dNot"><option value="">Todas</option><option value="1">Só acertadas</option></select></label>
+  </div>
+  <div class="dinfo"><span id="dInfo"></span><button type="button" id="dLimpa" hidden>Limpar filtros</button></div>
+  <div id="dCorpo"></div>
+</div></section>
 <div class="ov" id="fotoOv" hidden><div><img id="fotoBig" alt=""><p id="fotoCap" style="text-align:center;margin-top:10px"></p></div></div>
 <input type="file" id="fotoIn" accept="image/*" hidden>
 <div class="ov" id="eOv" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="eDT">
@@ -477,7 +502,7 @@ async function carregaPedidos(){
 }
 async function carregaMeta(){
   me=await rpc('sv_login');if(!me)throw new Error('código inválido');
-  aprovador=!!me.admin;supLista=me.supervisores||[];
+  aprovador=!!me.admin;$('#mDash').hidden=!aprovador;supLista=me.supervisores||[];
   const ativos=supLista.filter(s=>s.ativo&&!s.admin);
   cfg={supervisores:aprovador?ativos.map(s=>s.nome):[me.nome],ger:Object.fromEntries((aprovador?ativos:[{nome:me.nome,gerencia:me.gerencia}]).map(s=>[s.nome,s.gerencia||''])),tipos:me.tipos||[],marcas:me.marcas||[],skus:me.skus||[]};
   baseMeta={...(me.base||{}),b:(me.base&&me.base.linhas>0)?1:0};
@@ -768,18 +793,90 @@ let ePeds=[];const eFiltraTipo=()=>{ePeds=ePedsAll.filter(p=>p.tipo===eTipoFix)}
 function reservado(id){return ePeds.filter(p=>p.status==='pendente'&&p.itemId===id).reduce((s,p)=>s+(+p.qtd||0),0)}
 async function estCarrega(){if(!sb||!CODE)return;const [ps]=await Promise.all([rpc('est_pedidos'),Object.keys(fotos).length?null:carregaFotos()]);ePedsAll=ps||[];eFiltraTipo();renderEst();if(eAba==='novo')eRenderItens()}
 function setModulo(m){
+  if(m==='dash'&&!aprovador)return;
   modulo=m;for(const b of document.querySelectorAll('#mods button'))b.setAttribute('aria-pressed',b.dataset.m===m);
-  const g=m==='giro',ind=m==='ind';const v=m==='v'||m==='h';
+  const g=m==='giro',ds=m==='dash',ind=m==='ind'||ds;const v=m==='v'||m==='h';
   if(v){const nf=m==='h'?'heineken':'bandeirantes';if(nf!==fonte){fonte=nf;pedidos=pedAll.filter(p=>(p.fonte||'bandeirantes')===fonte);filtroGer='';filtroSup='';renderFiltros();if(aba==='novo')renderForm();render()}}
   if(!v&&!g&&!ind){eTipoFix=m;eFiltraTipo();$('#eTipo').value=m;eRenderItens();const eq=m!=='material';document.querySelector('#eTabs [data-e=instalar]').hidden=!eq;$('#eHelp').textContent='Ao aprovar, a quantidade sai do estoque na hora. Se reabrir a decisão, ela volta.'+(eq?' Pedidos aprovados ficam em “A instalar” até alguém marcar a instalação.':'');if(!eq&&eAba==='instalar')eAba='pendente';$('#eK').dataset.eq=eq?'1':''}
-  const NOMES={material:['Materiais de propaganda','Peça materiais de propaganda para os seus clientes.','Pedidos de materiais de propaganda: aprovação e saldo.'],geladeira:['Geladeiras','Peça a instalação de geladeiras para os seus clientes.','Pedidos de geladeira: aprovação, saldo e instalação.'],giro:['Geladeiras instaladas · Baixo giro','Desempenho das geladeiras dos seus clientes.','Desempenho e mapa das geladeiras instaladas em Goiás e Tocantins.'],ind:['Indicadores de cobertura','Meta × realizado de cobertura por gerência, supervisão e rota.','Meta × realizado de cobertura por gerência, supervisão e rota.'],jogo_mesa:['Jogos de mesa','Peça a instalação de jogos de mesa para os seus clientes.','Pedidos de jogos de mesa: aprovação, saldo e instalação.']};
-  document.querySelector('.ctl').hidden=!v;$('#mesL').hidden=!v;$('#modVerba').hidden=!v;$('#modEst').hidden=v||g||ind;$('#modGiro').hidden=!g;$('#modInd').hidden=!ind;$('#fbar').hidden=!v||!aprovador;
+  const NOMES={material:['Materiais de propaganda','Peça materiais de propaganda para os seus clientes.','Pedidos de materiais de propaganda: aprovação e saldo.'],geladeira:['Geladeiras','Peça a instalação de geladeiras para os seus clientes.','Pedidos de geladeira: aprovação, saldo e instalação.'],giro:['Geladeiras instaladas · Baixo giro','Desempenho das geladeiras dos seus clientes.','Desempenho e mapa das geladeiras instaladas em Goiás e Tocantins.'],ind:['Indicadores de cobertura','Meta × realizado de cobertura por gerência, supervisão e rota.','Meta × realizado de cobertura por gerência, supervisão e rota.'],dash:['Dashboard de vendas','Volume e cobertura do mês, com filtros.','Volume e cobertura do mês, com filtros.'],jogo_mesa:['Jogos de mesa','Peça a instalação de jogos de mesa para os seus clientes.','Pedidos de jogos de mesa: aprovação, saldo e instalação.']};
+  document.querySelector('.ctl').hidden=!v;$('#mesL').hidden=!v;$('#modVerba').hidden=!v;$('#modEst').hidden=v||g||ind;$('#modGiro').hidden=!g;$('#modInd').hidden=m!=='ind';$('#modDash').hidden=!ds;$('#fbar').hidden=!v||!aprovador;
   $('#hTit').textContent=v?(m==='h'?'Verba Heineken':'Verbas Cervejas'):NOMES[m][0];
   $('#hSub').textContent=v?(m==='h'?(podeAprov()?'Pedidos de Verba Heineken. Só você e o Cleubert aprovam.':aprovador?'Pedidos de Verba Heineken (aprovação de Carlos e Cleubert).':'Peça Verba Heineken para os seus clientes. Quem aprova é o Carlos ou o Cleubert.'):(aprovador?'Pedidos dos supervisores com a análise de volume de cada cliente.':'Seus pedidos de verba e as respostas da aprovação.')):(aprovador?NOMES[m][2]:NOMES[m][1]);
   if(!v&&!g&&!ind){estCarrega().catch(()=>{});setEAba(eAba)}
   if(g)giroAbrir();
-  if(ind)indAbrir();
+  if(m==='ind')indAbrir();
+  if(ds)dashAbrir();
 }
+// ---------- Dashboard: volume e cobertura com filtros ----------
+let dB=null;const dF={ger:'',sup:'',rota:'',seg:'',cid:'',mar:'',emb:'',de:'',ate:'',not:''};
+const dNome=m=>{if(m==='EST.GAL.')return 'Est. Galicia';const n=m==='SOL PREMIUN'?'SOL':m;return n.charAt(0)+n.slice(1).toLowerCase()};
+const dPrem=m=>/^(HEINEKEN|SOL|PRAYA|EISENBAHN)/.test(m);
+const dIDS={ger:'dGer',sup:'dSup',rota:'dRota',seg:'dSeg',cid:'dCid',mar:'dMar',emb:'dEmb',de:'dDe',ate:'dAte',not:'dNot'};
+const dCache={};let dMeses=[],dMes='',dSeq=0;
+const dMesTxt=m=>['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+m.slice(4)-1]+'/'+m.slice(0,4);
+function dashAbrir(){dB?dashRender():dashMes('')}
+async function dashMes(mes){
+  const seq=++dSeq,avisa=t=>{$('#dCorpo').textContent=t};
+  if(!dCache[mes]){
+    avisa('Carregando…');$('#dInfo').textContent='';
+    let r;try{r=await rpc('sv_dash',{p_mes:mes||null})}catch(e){if(seq===dSeq){dB=null;avisa('Não foi possível carregar o dashboard. Tente de novo em instantes.')}return}
+    if(r&&r.dados){dMeses=r.meses||[r.mes];mes=r.mes;dCache[mes]=dMonta(r)}
+    else{if(seq===dSeq){$('#dFil').style.display='none';avisa('O dashboard aparece depois da próxima atualização automática das vendas (9h10 ou 13h30).')}return}
+  }
+  if(seq!==dSeq)return;
+  $('#dFil').style.display='';dMes=mes;dB=dCache[mes];
+  $('#dMes').innerHTML=dMeses.map(m=>`<option value="${m}"${m===mes?' selected':''}>${dMesTxt(m)}</option>`).join('');
+  const b=mes.slice(0,4)+'-'+mes.slice(4)+'-',u=new Date(+mes.slice(0,4),+mes.slice(4),0).getDate();
+  for(const id of ['#dDe','#dAte']){$(id).min=b+'01';$(id).max=b+u}
+  for(const k of ['de','ate'])if(dF[k])dF[k]=b+String(Math.min(+dF[k].slice(8),u)).padStart(2,'0');
+  dashRender();
+}
+function dMonta(r){
+  const D=r.dados,P=[];for(let i=0;i<D.pts.length;i+=4){const a=D.area[D.pts[i+1]];P.push({c:D.pts[i],rota:a[0],sup:a[1],ger:a[2],seg:D.seg[D.pts[i+2]],cid:D.cid[D.pts[i+3]]})}
+  const K=D.sku.map(s=>({mar:s[1],rgb:s[2].startsWith('VR'),prem:dPrem(s[1])})),L=[];
+  for(let i=0;i<D.lin.length;i+=4)L.push({p:P[D.lin[i]],k:K[D.lin[i+1]],dia:D.lin[i+2]>>1,ac:D.lin[i+2]&1,hl:D.lin[i+3]/10000});
+  return {L,P,ate:r.ate,marcas:[...new Set(K.map(k=>k.mar))]};
+}
+function dashFiltros(){
+  const cmp=(a,b)=>a.localeCompare(b,'pt',{numeric:true});
+  const opt=(k,vals,todos,nome)=>{const v=[...new Set(vals)].filter(Boolean).sort(cmp);if(dF[k]&&!v.includes(dF[k]))dF[k]='';$('#'+dIDS[k]).innerHTML=`<option value="">${todos}</option>`+v.map(x=>`<option value="${esc(x)}"${x===dF[k]?' selected':''}>${esc(nome?nome(x):x)}</option>`).join('')};
+  const P=dB.P;
+  opt('ger',P.map(p=>p.ger),'Todas');
+  opt('sup',P.filter(p=>!dF.ger||p.ger===dF.ger).map(p=>p.sup),'Todas');
+  const A=P.filter(p=>(!dF.ger||p.ger===dF.ger)&&(!dF.sup||p.sup===dF.sup));
+  opt('rota',A.map(p=>p.rota),'Todas');
+  opt('cid',A.filter(p=>!dF.rota||p.rota===dF.rota).map(p=>p.cid),'Todas');
+  opt('seg',P.map(p=>p.seg),'Todos');opt('mar',dB.marcas,'Todas',dNome);
+  for(const k of ['emb','de','ate','not'])$('#'+dIDS[k]).value=dF[k];
+}
+function dMede(L){
+  const r={v:0,vr:0,c:new Set(),cr:new Set(),cp:new Set(),m:{}};
+  for(const l of L){const c=l.p.c,k=l.k;r.v+=l.hl;r.c.add(c);if(k.rgb){r.vr+=l.hl;r.cr.add(c)}if(k.prem)r.cp.add(c);
+    const m=r.m[k.mar]||(r.m[k.mar]={v:0,c:new Set()});m.v+=l.hl;m.c.add(c)}
+  return r;
+}
+function dashRender(){
+  dashFiltros();
+  const d1=dF.de?+dF.de.slice(8):1,d2=dF.ate?+dF.ate.slice(8):31;
+  const L=dB.L.filter(l=>{const p=l.p;return(!dF.ger||p.ger===dF.ger)&&(!dF.sup||p.sup===dF.sup)&&(!dF.rota||p.rota===dF.rota)&&(!dF.seg||p.seg===dF.seg)&&(!dF.cid||p.cid===dF.cid)&&(!dF.mar||l.k.mar===dF.mar)&&(!dF.emb||l.k.rgb===(dF.emb==='r'))&&l.dia>=d1&&l.dia<=d2&&(!dF.not||l.ac)});
+  const R=dMede(L),n=x=>Math.round(x).toLocaleString('pt-BR'),h=x=>x.toLocaleString('pt-BR',{maximumFractionDigits:x<100?1:0}),pc=(a,b)=>b?(a/b*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%':'–';
+  const on=Object.values(dF).some(Boolean);
+  $('#dLimpa').hidden=!on;$('#dInfo').textContent=`${dMesTxt(dMes)} · vendas até ${dB.ate||''}${dF.not?' · só notas acertadas':' · inclui notas em aberto'}`;
+  if(!L.length){$('#dCorpo').innerHTML='<p>Nenhuma venda com esses filtros.</p>';return}
+  const kpi=(t,v,u,s)=>`<div><span>${t}</span><b>${v} <small>${u}</small></b><em>${s}</em></div>`;
+  const M=Object.entries(R.m),barras=(get,fmt,tot)=>{const a=M.map(([k,m])=>[k,get(m)]).sort((x,y)=>y[1]-x[1]),mx=a[0][1]||1;return a.map(([k,v])=>`<div class="dbar"><span>${esc(dNome(k))}</span><span><i style="width:${v/mx*100}%"></i></span><span>${fmt(v)} <small>${pc(v,tot)}</small></span></div>`).join('')};
+  const nv=dF.sup||dF.rota?'rota':dF.ger?'sup':'ger',G={};for(const l of L)(G[l.p[nv]]||(G[l.p[nv]]=[])).push(l);
+  const lin=Object.keys(G).sort((a,b)=>a.localeCompare(b,'pt',{numeric:true})).map(k=>{const r=dMede(G[k]);return `<tr class="${nv==='rota'?'':'cl'}" data-n="${esc(k)}"><td>${esc(k)}</td><td>${h(r.v)}</td><td>${h(r.vr)}</td><td>${n(r.c.size)}</td><td>${n(r.cr.size)}</td><td>${n(r.cp.size)}</td></tr>`}).join('');
+  $('#dCorpo').innerHTML=`<div class="dk">${kpi('Volume total',h(R.v),'HL','no período')}${kpi('Volume RGB',h(R.vr),'HL',pc(R.vr,R.v)+' do volume')}${kpi('Cobertura total',n(R.c.size),'clientes','compraram cerveja')}${kpi('Cobertura RGB',n(R.cr.size),'clientes',pc(R.cr.size,R.c.size)+' da cobertura')}${kpi('Cobertura Prem + Craft',n(R.cp.size),'clientes',pc(R.cp.size,R.c.size)+' da cobertura')}</div>
+  <div class="dg"><div><h2>Volume por marca (HL)</h2>${barras(m=>m.v,h,R.v)}</div><div><h2>Cobertura por marca (clientes)</h2>${barras(m=>m.c.size,n,R.c.size)}</div></div>
+  <h2 class="dt">Por ${nv==='ger'?'gerência':nv==='sup'?'supervisão':'rota'}</h2>
+  <div class="itw"><table class="itab" id="dTab"><thead><tr><th>${nv==='ger'?'Gerência':nv==='sup'?'Supervisão':'Rota'}</th><th>Volume total</th><th>Volume RGB</th><th>Cob. total</th><th>Cob. RGB</th><th>Cob. Prem + Craft</th></tr></thead><tbody>${lin}<tr class="itot"><td>Total</td><td>${h(R.v)}</td><td>${h(R.vr)}</td><td>${n(R.c.size)}</td><td>${n(R.cr.size)}</td><td>${n(R.cp.size)}</td></tr></tbody></table></div>
+  <p style="color:var(--mute);font-size:12px;margin-top:10px">Cobertura = clientes diferentes que compraram; cada um conta uma vez, por isso a soma das marcas passa do total. RGB = garrafa retornável. Prem + Craft = Heineken, Sol, Praya e todas as Eisenbahn.${nv==='rota'?'':' Clique numa linha para abrir o detalhe.'}</p>`;
+}
+$('#dFil').addEventListener('change',e=>{const k=Object.keys(dIDS).find(x=>dIDS[x]===e.target.id);if(!k||!dB)return;dF[k]=e.target.value;if(k==='ger'){dF.sup='';dF.rota=''}if(k==='sup')dF.rota='';dashRender()});
+$('#dMes').addEventListener('change',e=>dashMes(e.target.value));
+$('#dLimpa').addEventListener('click',()=>{for(const k in dF)dF[k]='';dashRender()});
+$('#dCorpo').addEventListener('click',e=>{const tr=e.target.closest('#dTab tr.cl');if(!tr)return;if(dF.ger)dF.sup=tr.dataset.n;else dF.ger=tr.dataset.n;dashRender()});
 // ---------- Indicadores de cobertura ----------
 const IND_COB=[['ctt','COB CERV TT'],['htt','COB HNK TT'],['hrgb','COB HNK RGB'],['ergb','COB EIS RGB'],['crgb','COB CERV RGB TT']];
 const IND_VOL=[['vtt','VOL CERVEJAS TT'],['vsol','VOL DE SOL'],['veis','VOL EISEN TT'],['vest','VOL EISEN EST']];
