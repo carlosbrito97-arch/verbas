@@ -413,7 +413,7 @@ td small{display:block;color:var(--mute);font-size:13px}
     <label>Mês<select id="dMes"></select></label>
     <label>Gerência<select id="dGer"></select></label><label>Supervisão<select id="dSup"></select></label><label>Rota<select id="dRota"></select></label>
     <label>Canal<select id="dSeg"></select></label><label>Cidade<select id="dCid"></select></label>
-    <label>Marca<select id="dMar"></select></label><label>Embalagem<select id="dEmb"><option value="">Todas</option><option value="r">RGB (retornável)</option><option value="d">Descartável e barril</option></select></label>
+    <label>Marca<select id="dMar"></select></label><label>Embalagem<select id="dEmb"><option value="">Todas</option><option value="r">RGB (retornável)</option><option value="d">Descartável e barril</option></select></label><label>Tamanho (ML)<select id="dMl"></select></label>
     <label>De<input type="date" id="dDe"></label><label>Até<input type="date" id="dAte"></label>
     <label>Notas<select id="dNot"><option value="">Todas</option><option value="1">Só acertadas</option></select></label>
   </div>
@@ -808,10 +808,12 @@ function setModulo(m){
   if(ds)dashAbrir();
 }
 // ---------- Dashboard: volume e cobertura com filtros ----------
-let dB=null;const dF={ger:'',sup:'',rota:'',seg:'',cid:'',mar:'',emb:'',de:'',ate:'',not:''};
+let dB=null;const dF={ger:'',sup:'',rota:'',seg:'',cid:'',mar:'',emb:'',ml:'',de:'',ate:'',not:''};
 const dNome=m=>{if(m==='EST.GAL.')return 'Est. Galicia';const n=m==='SOL PREMIUN'?'SOL':m;return n.charAt(0)+n.slice(1).toLowerCase()};
+// Tamanho da embalagem: "LT 269ML CX12" → "269"; "LN 275 ML CX6" → "275"; barril "BR 50L" → "50L"
+const dMlDe=t=>{let m=/(\d+)\s*ML\b/i.exec(t);if(m)return String(+m[1]);m=/(\d+(?:[.,]\d+)?)\s*L(?:T|TS)?\b(?!\s*CX)/i.exec(t.replace(/^LT\s/i,''));return m?m[1].replace('.',',')+'L':''};
 const dPrem=m=>/^(HEINEKEN|SOL|PRAYA|EISENBAHN)/.test(m);
-const dIDS={ger:'dGer',sup:'dSup',rota:'dRota',seg:'dSeg',cid:'dCid',mar:'dMar',emb:'dEmb',de:'dDe',ate:'dAte',not:'dNot'};
+const dIDS={ger:'dGer',sup:'dSup',rota:'dRota',seg:'dSeg',cid:'dCid',mar:'dMar',emb:'dEmb',ml:'dMl',de:'dDe',ate:'dAte',not:'dNot'};
 const dCache={};let dMeses=[],dMes='',dSeq=0;
 const dMesTxt=m=>['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+m.slice(4)-1]+'/'+m.slice(0,4);
 function dashAbrir(){dB?dashRender():dashMes('')}
@@ -833,9 +835,9 @@ async function dashMes(mes){
 }
 function dMonta(r){
   const D=r.dados,P=[];for(let i=0;i<D.pts.length;i+=4){const a=D.area[D.pts[i+1]];P.push({c:D.pts[i],rota:a[0],sup:a[1],ger:a[2],seg:D.seg[D.pts[i+2]],cid:D.cid[D.pts[i+3]]})}
-  const K=D.sku.map(s=>({mar:s[1],rgb:s[2].startsWith('VR'),prem:dPrem(s[1])})),L=[];
+  const K=D.sku.map(s=>({mar:s[1],rgb:s[2].startsWith('VR'),prem:dPrem(s[1]),ml:dMlDe(s[2]||'')||dMlDe(s[0]||'')})),L=[];
   for(let i=0;i<D.lin.length;i+=4)L.push({p:P[D.lin[i]],k:K[D.lin[i+1]],dia:D.lin[i+2]>>1,ac:D.lin[i+2]&1,hl:D.lin[i+3]/10000});
-  return {L,P,ate:r.ate,marcas:[...new Set(K.map(k=>k.mar))]};
+  return {L,P,K,ate:r.ate,marcas:[...new Set(K.map(k=>k.mar))]};
 }
 function dashFiltros(){
   const cmp=(a,b)=>a.localeCompare(b,'pt',{numeric:true});
@@ -847,6 +849,7 @@ function dashFiltros(){
   opt('rota',A.map(p=>p.rota),'Todas');
   opt('cid',A.filter(p=>!dF.rota||p.rota===dF.rota).map(p=>p.cid),'Todas');
   opt('seg',P.map(p=>p.seg),'Todos');opt('mar',dB.marcas,'Todas',dNome);
+  opt('ml',dB.K.filter(k=>(!dF.mar||k.mar===dF.mar)&&(!dF.emb||k.rgb===(dF.emb==='r'))).map(k=>k.ml),'Todos',x=>/L$/.test(x)?x.replace(/L$/,' litros'):x+' ml');
   for(const k of ['emb','de','ate','not'])$('#'+dIDS[k]).value=dF[k];
 }
 function dMede(L){
@@ -858,7 +861,7 @@ function dMede(L){
 function dashRender(){
   dashFiltros();
   const d1=dF.de?+dF.de.slice(8):1,d2=dF.ate?+dF.ate.slice(8):31;
-  const L=dB.L.filter(l=>{const p=l.p;return(!dF.ger||p.ger===dF.ger)&&(!dF.sup||p.sup===dF.sup)&&(!dF.rota||p.rota===dF.rota)&&(!dF.seg||p.seg===dF.seg)&&(!dF.cid||p.cid===dF.cid)&&(!dF.mar||l.k.mar===dF.mar)&&(!dF.emb||l.k.rgb===(dF.emb==='r'))&&l.dia>=d1&&l.dia<=d2&&(!dF.not||l.ac)});
+  const L=dB.L.filter(l=>{const p=l.p;return(!dF.ger||p.ger===dF.ger)&&(!dF.sup||p.sup===dF.sup)&&(!dF.rota||p.rota===dF.rota)&&(!dF.seg||p.seg===dF.seg)&&(!dF.cid||p.cid===dF.cid)&&(!dF.mar||l.k.mar===dF.mar)&&(!dF.emb||l.k.rgb===(dF.emb==='r'))&&(!dF.ml||l.k.ml===dF.ml)&&l.dia>=d1&&l.dia<=d2&&(!dF.not||l.ac)});
   const R=dMede(L),n=x=>Math.round(x).toLocaleString('pt-BR'),h=x=>x.toLocaleString('pt-BR',{maximumFractionDigits:x<100?1:0}),pc=(a,b)=>b?(a/b*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%':'–';
   const on=Object.values(dF).some(Boolean);
   $('#dLimpa').hidden=!on;$('#dInfo').textContent=`${dMesTxt(dMes)} · vendas até ${dB.ate||''}${dF.not?' · só notas acertadas':' · inclui notas em aberto'}`;
