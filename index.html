@@ -85,6 +85,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .itab tr.cl{cursor:pointer}.itab tr.cl:hover td{background:color-mix(in srgb,var(--ok) 8%,var(--card))}
 @media(max-width:700px){#modInd .ifil{grid-template-columns:1fr 1fr}}
 #modDash .gfil{grid-template-columns:repeat(6,minmax(0,1fr));margin-top:0}
+.dms{position:relative;display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
+.dms summary{list-style:none;cursor:pointer;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 30px 0 10px;background:var(--bg);font-weight:400;font-size:14px;display:flex;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative}
+.dms summary::-webkit-details-marker{display:none}.dms summary::after{content:'▾';position:absolute;right:10px;color:var(--mute)}
+.dmsp{position:absolute;z-index:30;top:calc(100% + 4px);left:0;min-width:230px;max-height:360px;overflow:auto;background:linear-gradient(var(--card),var(--card)),var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.dmsp .ano{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 4px 4px;font-weight:700}
+.dmsp .ano button{min-height:28px;font-size:12px;padding:0 10px}
+.dmsp .mg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.dmsp .mg label{flex-direction:row;align-items:center;gap:6px;font-weight:500;padding:6px;border-radius:8px;cursor:pointer}
+.dmsp .mg input{min-height:0;width:16px;height:16px;margin:0}
 @media(max-width:1000px){#modDash .gfil{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){#modDash .gfil{grid-template-columns:1fr 1fr}}
 .dinfo{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0;color:var(--mute);font-size:13px}.dinfo button{min-height:36px;font-size:13px}
@@ -410,7 +419,7 @@ td small{display:block;color:var(--mute);font-size:13px}
 </div></section>
 <section class="band" id="modDash" hidden><div class="wrap">
   <div class="gfil" id="dFil">
-    <label>Mês<select id="dMes"></select></label>
+    <div class="dms"><span>Meses</span><details id="dMesBox"><summary id="dMesTxt">…</summary><div class="dmsp" id="dMesLista"></div></details></div>
     <label>Gerência<select id="dGer"></select></label><label>Supervisão<select id="dSup"></select></label><label>Rota<select id="dRota"></select></label>
     <label>Canal<select id="dSeg"></select></label><label>Cidade<select id="dCid"></select></label>
     <label>Marca<select id="dMar"></select></label><label>Embalagem<select id="dEmb"><option value="">Todas</option><option value="r">RGB (retornável)</option><option value="d">Descartável e barril</option></select></label><label>Tamanho (ML)<select id="dMl"></select></label>
@@ -814,30 +823,53 @@ const dNome=m=>{if(m==='EST.GAL.')return 'Est. Galicia';const n=m==='SOL PREMIUN
 const dMlDe=t=>{let m=/(\d+)\s*ML\b/i.exec(t);if(m)return String(+m[1]);m=/(\d+(?:[.,]\d+)?)\s*L(?:T|TS)?\b(?!\s*CX)/i.exec(t.replace(/^LT\s/i,''));return m?m[1].replace('.',',')+'L':''};
 const dPrem=m=>/^(HEINEKEN|SOL|PRAYA|EISENBAHN)/.test(m);
 const dIDS={ger:'dGer',sup:'dSup',rota:'dRota',seg:'dSeg',cid:'dCid',mar:'dMar',emb:'dEmb',ml:'dMl',de:'dDe',ate:'dAte',not:'dNot'};
-const dCache={};let dMeses=[],dMes='',dSeq=0;
+const dCache={};let dMeses=[],dSel=[],dSeq=0;
 const dMesTxt=m=>['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+m.slice(4)-1]+'/'+m.slice(0,4);
-function dashAbrir(){dB?dashRender():dashMes('')}
-async function dashMes(mes){
+// Texto dos meses escolhidos: "dez/2026", "out, nov e dez/2026" ou "jan/2026 a nov/2026 (11 meses)"
+function dSelTxt(){
+  const a=dSel;if(!a.length)return 'Nenhum mês';if(a.length===1)return dMesTxt(a[0]);
+  const seq=a.every((m,i)=>!i||+m===dMesMais(a[i-1]));
+  if(a.length>3||!a.every(m=>m.slice(0,4)===a[0].slice(0,4)))return seq?`${dMesTxt(a[0])} a ${dMesTxt(a[a.length-1])} (${a.length} meses)`:`${a.length} meses`;
+  const n=a.map(m=>dMesTxt(m).split('/')[0]);return n.slice(0,-1).join(', ')+' e '+n[n.length-1]+'/'+a[0].slice(0,4);
+}
+const dMesMais=m=>{let y=+m.slice(0,4),k=+m.slice(4)+1;if(k>12){k=1;y++}return y*100+k};
+function dashAbrir(){dB?dashRender():dashMes([])}
+// Carrega os meses escolhidos (cada um uma vez) e junta tudo numa base só
+async function dashMes(sel){
   const seq=++dSeq,avisa=t=>{$('#dCorpo').textContent=t};
-  if(!dCache[mes]){
+  const falta=sel.length?sel.filter(m=>!dCache[m]):[''];
+  if(falta.length){
     avisa('Carregando…');$('#dInfo').textContent='';
-    let r;try{r=await rpc('sv_dash',{p_mes:mes||null})}catch(e){if(seq===dSeq){dB=null;avisa('Não foi possível carregar o dashboard. Tente de novo em instantes.')}return}
-    if(r&&r.dados){dMeses=r.meses||[r.mes];mes=r.mes;dCache[mes]=dMonta(r)}
-    else{if(seq===dSeq){$('#dFil').style.display='none';avisa('O dashboard aparece depois da próxima atualização automática das vendas (9h10 ou 13h30).')}return}
+    let rs;try{rs=await Promise.all(falta.map(m=>rpc('sv_dash',{p_mes:m||null})))}catch(e){if(seq===dSeq){dB=null;avisa('Não foi possível carregar o dashboard. Tente de novo em instantes.')}return}
+    for(const r of rs){if(r&&r.dados){dMeses=r.meses||dMeses;if(!dMeses.length)dMeses=[r.mes];dCache[r.mes]=dMonta(r)}}
+    if(!sel.length){const r=rs[0];if(r&&r.dados)sel=[r.mes];else{if(seq===dSeq){$('#dFil').style.display='none';avisa('O dashboard aparece depois da próxima atualização automática das vendas.')}return}}
   }
   if(seq!==dSeq)return;
-  $('#dFil').style.display='';dMes=mes;dB=dCache[mes];
-  $('#dMes').innerHTML=dMeses.map(m=>`<option value="${m}"${m===mes?' selected':''}>${dMesTxt(m)}</option>`).join('');
-  const b=mes.slice(0,4)+'-'+mes.slice(4)+'-',u=new Date(+mes.slice(0,4),+mes.slice(4),0).getDate();
-  for(const id of ['#dDe','#dAte']){$(id).min=b+'01';$(id).max=b+u}
-  for(const k of ['de','ate'])if(dF[k])dF[k]=b+String(Math.min(+dF[k].slice(8),u)).padStart(2,'0');
+  sel=[...new Set(sel)].filter(m=>dCache[m]).sort();if(!sel.length)return;
+  $('#dFil').style.display='';dSel=sel;dB=dJunta(sel.map(m=>dCache[m]));
+  dMesLista();
+  const a=sel[0],z=sel[sel.length-1],u=new Date(+z.slice(0,4),+z.slice(4),0).getDate(),mn=a.slice(0,4)+'-'+a.slice(4)+'-01',mx=z.slice(0,4)+'-'+z.slice(4)+'-'+u;
+  for(const id of ['#dDe','#dAte']){$(id).min=mn;$(id).max=mx}
+  for(const k of ['de','ate'])if(dF[k]&&(dF[k]<mn||dF[k]>mx))dF[k]='';
   dashRender();
 }
+// Lista de meses com caixas de marcar, agrupada por ano, com atalho "Ano todo"
+function dMesLista(){
+  $('#dMesTxt').textContent=dSelTxt();
+  const anos={};for(const m of [...dMeses].sort())(anos[m.slice(0,4)]||(anos[m.slice(0,4)]=[])).push(m);
+  $('#dMesLista').innerHTML=Object.keys(anos).sort().reverse().map(y=>`<div class="ano"><span>${y}</span><button type="button" data-ano="${y}">${anos[y].every(m=>dSel.includes(m))?'Só o último':'Ano todo'}</button></div><div class="mg">${anos[y].map(m=>`<label><input type="checkbox" value="${m}"${dSel.includes(m)?' checked':''}>${dMesTxt(m).split('/')[0]}</label>`).join('')}</div>`).join('');
+}
 function dMonta(r){
-  const D=r.dados,P=[];for(let i=0;i<D.pts.length;i+=4){const a=D.area[D.pts[i+1]];P.push({c:D.pts[i],rota:a[0],sup:a[1],ger:a[2],seg:D.seg[D.pts[i+2]],cid:D.cid[D.pts[i+3]]})}
-  const K=D.sku.map(s=>({mar:s[1],rgb:s[2].startsWith('VR'),prem:dPrem(s[1]),ml:dMlDe(s[2]||'')||dMlDe(s[0]||'')})),L=[];
-  for(let i=0;i<D.lin.length;i+=4)L.push({p:P[D.lin[i]],k:K[D.lin[i+1]],dia:D.lin[i+2]>>1,ac:D.lin[i+2]&1,hl:D.lin[i+3]/10000});
-  return {L,P,K,ate:r.ate,marcas:[...new Set(K.map(k=>k.mar))]};
+  const D=r.dados,P=[],fixo=D.v>=2;
+  // A partir da versão 2 o número do cliente é fixo entre os meses; antes, cada mês numerava do zero.
+  for(let i=0;i<D.pts.length;i+=4){const a=D.area[D.pts[i+1]];P.push({c:fixo?D.pts[i]:r.mes+':'+D.pts[i],rota:a[0],sup:a[1],ger:a[2],seg:D.seg[D.pts[i+2]],cid:D.cid[D.pts[i+3]]})}
+  const K=D.sku.map(s=>({mar:s[1],rgb:s[2].startsWith('VR'),prem:dPrem(s[1]),ml:dMlDe(s[2]||'')||dMlDe(s[0]||'')})),L=[],mes=+r.mes;
+  for(let i=0;i<D.lin.length;i+=4)L.push({p:P[D.lin[i]],k:K[D.lin[i+1]],d:mes*100+(D.lin[i+2]>>1),ac:D.lin[i+2]&1,hl:D.lin[i+3]/10000});
+  return {L,P,K,ate:r.ate,fixo,marcas:[...new Set(K.map(k=>k.mar))]};
+}
+function dJunta(bs){
+  if(bs.length===1)return bs[0];
+  return {L:bs.flatMap(b=>b.L),P:bs.flatMap(b=>b.P),K:bs.flatMap(b=>b.K),ate:bs[bs.length-1].ate,fixo:bs.every(b=>b.fixo),marcas:[...new Set(bs.flatMap(b=>b.marcas))]};
 }
 function dashFiltros(){
   const cmp=(a,b)=>a.localeCompare(b,'pt',{numeric:true});
@@ -860,11 +892,11 @@ function dMede(L){
 }
 function dashRender(){
   dashFiltros();
-  const d1=dF.de?+dF.de.slice(8):1,d2=dF.ate?+dF.ate.slice(8):31;
-  const L=dB.L.filter(l=>{const p=l.p;return(!dF.ger||p.ger===dF.ger)&&(!dF.sup||p.sup===dF.sup)&&(!dF.rota||p.rota===dF.rota)&&(!dF.seg||p.seg===dF.seg)&&(!dF.cid||p.cid===dF.cid)&&(!dF.mar||l.k.mar===dF.mar)&&(!dF.emb||l.k.rgb===(dF.emb==='r'))&&(!dF.ml||l.k.ml===dF.ml)&&l.dia>=d1&&l.dia<=d2&&(!dF.not||l.ac)});
+  const d1=dF.de?+dF.de.replace(/-/g,''):0,d2=dF.ate?+dF.ate.replace(/-/g,''):99999999;
+  const L=dB.L.filter(l=>{const p=l.p;return(!dF.ger||p.ger===dF.ger)&&(!dF.sup||p.sup===dF.sup)&&(!dF.rota||p.rota===dF.rota)&&(!dF.seg||p.seg===dF.seg)&&(!dF.cid||p.cid===dF.cid)&&(!dF.mar||l.k.mar===dF.mar)&&(!dF.emb||l.k.rgb===(dF.emb==='r'))&&(!dF.ml||l.k.ml===dF.ml)&&l.d>=d1&&l.d<=d2&&(!dF.not||l.ac)});
   const R=dMede(L),n=x=>Math.round(x).toLocaleString('pt-BR'),h=x=>x.toLocaleString('pt-BR',{maximumFractionDigits:x<100?1:0}),pc=(a,b)=>b?(a/b*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%':'–';
   const on=Object.values(dF).some(Boolean);
-  $('#dLimpa').hidden=!on;$('#dInfo').textContent=`${dMesTxt(dMes)} · vendas até ${dB.ate||''}${dF.not?' · só notas acertadas':' · inclui notas em aberto'}`;
+  $('#dLimpa').hidden=!on;$('#dInfo').textContent=`${dSelTxt()}${dSel.length>1?' somados':''} · vendas até ${dB.ate||''}${dF.not?' · só notas acertadas':' · inclui notas em aberto'}${dSel.length>1&&!dB.fixo?' · atenção: em meses antigos o mesmo cliente pode contar mais de uma vez na cobertura':''}`;
   if(!L.length){$('#dCorpo').innerHTML='<p>Nenhuma venda com esses filtros.</p>';return}
   const kpi=(t,v,u,s)=>`<div><span>${t}</span><b>${v} <small>${u}</small></b><em>${s}</em></div>`;
   const M=Object.entries(R.m),barras=(get,fmt,tot)=>{const a=M.map(([k,m])=>[k,get(m)]).sort((x,y)=>y[1]-x[1]),mx=a[0][1]||1;return a.map(([k,v])=>`<div class="dbar"><span>${esc(dNome(k))}</span><span><i style="width:${v/mx*100}%"></i></span><span>${fmt(v)} <small>${pc(v,tot)}</small></span></div>`).join('')};
@@ -877,7 +909,9 @@ function dashRender(){
   <p style="color:var(--mute);font-size:12px;margin-top:10px">Cobertura = clientes diferentes que compraram; cada um conta uma vez, por isso a soma das marcas passa do total. RGB = garrafa retornável. Prem + Craft = Heineken, Sol, Praya e todas as Eisenbahn.${nv==='rota'?'':' Clique numa linha para abrir o detalhe.'}</p>`;
 }
 $('#dFil').addEventListener('change',e=>{const k=Object.keys(dIDS).find(x=>dIDS[x]===e.target.id);if(!k||!dB)return;dF[k]=e.target.value;if(k==='ger'){dF.sup='';dF.rota=''}if(k==='sup')dF.rota='';dashRender()});
-$('#dMes').addEventListener('change',e=>dashMes(e.target.value));
+$('#dMesLista').addEventListener('change',e=>{const v=[...$('#dMesLista').querySelectorAll('input:checked')].map(x=>x.value);if(!v.length){e.target.checked=true;return}dashMes(v)});
+$('#dMesLista').addEventListener('click',e=>{const b=e.target.closest('button[data-ano]');if(!b)return;const y=b.dataset.ano,doAno=dMeses.filter(m=>m.startsWith(y)).sort();dashMes(doAno.every(m=>dSel.includes(m))?[doAno[doAno.length-1]]:doAno)});
+document.addEventListener('click',e=>{const d=$('#dMesBox');if(d.open&&!d.contains(e.target))d.open=false});
 $('#dLimpa').addEventListener('click',()=>{for(const k in dF)dF[k]='';dashRender()});
 $('#dCorpo').addEventListener('click',e=>{const tr=e.target.closest('#dTab tr.cl');if(!tr)return;if(dF.ger)dF.sup=tr.dataset.n;else dF.ger=tr.dataset.n;dashRender()});
 // ---------- Indicadores de cobertura ----------
